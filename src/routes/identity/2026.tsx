@@ -1,17 +1,22 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { extractTranslation } from '@/lib/extractTranslation.tsx';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from '@/components/ui/card.tsx';
+import { Card, CardContent, CardFooter } from '@/components/ui/card.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import { ButtonGroup } from '@/components/ui/button-group.tsx';
+import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area.tsx';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select.tsx';
+import { createZipBlob } from '@/lib/zip.ts';
 import {
   RiPaletteLine,
   RiDownloadLine,
@@ -25,6 +30,9 @@ import {
   RiTerminalBoxLine,
   RiInformationLine,
   RiArtboardLine,
+  RiFolderZipLine,
+  RiLoader4Line,
+  RiArrowRightUpLine,
 } from '@remixicon/react';
 
 export const Route = createFileRoute('/identity/2026')({
@@ -43,16 +51,53 @@ const PK_IDENTITY_URL = 'https://pk.edu.pl/system-identyfikacji-wizualnej/';
 const PK_WM_IDENTITY_URL =
   'https://pk.edu.pl/system-identyfikacji-wizualnej/#accordion-item-7';
 
+type LogoFormat = 'svg' | 'png' | 'webp';
+type LogoLayout = 'horizontal' | 'symmetric' | 'sygnet';
+type LogoColor = 'gradient' | 'light' | 'dark';
+
+type ShowcaseType = LogoFormat | 'all';
+type ShowcaseLayout = LogoLayout | 'all';
+type ShowcaseColor = LogoColor | 'all';
+
+interface LogoFormatOption {
+  id: LogoFormat;
+  label: string;
+  mime: string;
+  badgeText: string;
+}
+
+const LOGO_FORMAT_OPTIONS: LogoFormatOption[] = [
+  {
+    id: 'svg',
+    label: 'SVG',
+    mime: 'image/svg+xml',
+    badgeText: 'SVG (Wektor)',
+  },
+  {
+    id: 'png',
+    label: 'PNG',
+    mime: 'image/png',
+    badgeText: 'PNG (Raster)',
+  },
+  {
+    id: 'webp',
+    label: 'WebP',
+    mime: 'image/webp',
+    badgeText: 'WebP (Web)',
+  },
+];
+
 interface LogoAsset {
   id: string;
   name: string;
   category: string;
   description: string;
-  path: string;
-  filename: string;
+  baseName: string;
+  layout: LogoLayout;
+  color: LogoColor;
   previewBg: 'light' | 'dark';
   aspectRatio: string;
-  format: string;
+  rasterDimensions: string;
 }
 
 const logoAssets: LogoAsset[] = [
@@ -62,11 +107,12 @@ const logoAssets: LogoAsset[] = [
     category: 'Znak główny',
     description:
       'Główny znak koła z oficjalnym gradientem marki. Rekomendowany na jasne tła, do awatarów, ikon aplikacji oraz materiałów cyfrowych.',
-    path: '/svg/KNPIMI/Logo_KNPiMI.svg',
-    filename: 'Logo_KNPiMI.svg',
+    baseName: 'Logo_KNPiMI',
+    layout: 'sygnet',
+    color: 'gradient',
     previewBg: 'light',
     aspectRatio: '1:1 (Kwadrat)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '2048×2048 px',
   },
   {
     id: 'mark-black',
@@ -74,11 +120,12 @@ const logoAssets: LogoAsset[] = [
     category: 'Wersja monochromatyczna',
     description:
       'Monochromatyczny wariant sygnetu w kolorze grafitowym (#1D1D1B). Dedykowany na jasne tła, do druku jednobarwnego, pieczątek oraz graweru.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_black.svg',
-    filename: 'Logo_KNPiMI_black.svg',
+    baseName: 'Logo_KNPiMI_black',
+    layout: 'sygnet',
+    color: 'dark',
     previewBg: 'light',
     aspectRatio: '1:1 (Kwadrat)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '2048×2048 px',
   },
   {
     id: 'mark-white',
@@ -86,23 +133,25 @@ const logoAssets: LogoAsset[] = [
     category: 'Wersja inwersyjna',
     description:
       'Monochromatyczny wariant sygnetu. Dedykowany na ciemne jednolite tła, fotografie oraz materiały o nasyconych barwach.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_white.svg',
-    filename: 'Logo_KNPiMI_white.svg',
+    baseName: 'Logo_KNPiMI_white',
+    layout: 'sygnet',
+    color: 'light',
     previewBg: 'dark',
     aspectRatio: '1:1 (Kwadrat)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '2048×2048 px',
   },
   {
     id: 'full-dark',
-    name: 'Logotyp Pełny (Wersja ciemna)',
+    name: 'Logotyp Pełny (Gradient)',
     category: 'Logotyp horyzontalny',
     description:
-      'Kompletny znak z sygnetem i typografią w kolorze grafitowym (#1D1D1B). Podstawowa forma reprezentacyjna na jasne tła i dokumenty.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_with_text.svg',
-    filename: 'Logo_KNPiMI_with_text.svg',
+      'Kompletny znak z sygnetem i typografią w oficjalnym gradiencie marki. Podstawowa forma reprezentacyjna na jasne tła i dokumenty.',
+    baseName: 'Logo_KNPiMI_with_text',
+    layout: 'horizontal',
+    color: 'gradient',
     previewBg: 'light',
-    aspectRatio: '3.4:1 (Horyzontalny)',
-    format: 'SVG (Wektor)',
+    aspectRatio: '3.7:1 (Horyzontalny)',
+    rasterDimensions: '2400×649 px',
   },
   {
     id: 'full-black',
@@ -110,11 +159,12 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp horyzontalny (Mono)',
     description:
       'Jednobarwny logotyp horyzontalny w kolorze grafitowym (#1D1D1B). Przeznaczony do druku czarno-białego, dokumentów formalnych i jasnych materiałów bez gradientu.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_black_with_text.svg',
-    filename: 'Logo_KNPiMI_black_with_text.svg',
+    baseName: 'Logo_KNPiMI_black_with_text',
+    layout: 'horizontal',
+    color: 'dark',
     previewBg: 'light',
-    aspectRatio: '3.4:1 (Horyzontalny)',
-    format: 'SVG (Wektor)',
+    aspectRatio: '3.7:1 (Horyzontalny)',
+    rasterDimensions: '2400×649 px',
   },
   {
     id: 'full-white',
@@ -122,23 +172,25 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp horyzontalny (Inwersja)',
     description:
       'Kompletny znak z sygnetem i białą typografią (#FFFFFF). Dedykowany do stron w trybie nocnym, ciemnych slajdów i banerów.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_white_with_text.svg',
-    filename: 'Logo_KNPiMI_white_with_text.svg',
+    baseName: 'Logo_KNPiMI_white_with_text',
+    layout: 'horizontal',
+    color: 'light',
     previewBg: 'dark',
-    aspectRatio: '3.4:1 (Horyzontalny)',
-    format: 'SVG (Wektor)',
+    aspectRatio: '3.7:1 (Horyzontalny)',
+    rasterDimensions: '2400×649 px',
   },
   {
     id: 'vertical-dark',
-    name: 'Logotyp Wertykalny (Wersja ciemna)',
+    name: 'Logotyp Wertykalny (Gradient)',
     category: 'Logotyp wertykalny',
     description:
-      'Pionowy układ znaku z sygnetem nad typografią w kolorze grafitowym (#1D1D1B). Idealny na plakaty, roll-upy, okładki oraz materiały o węższym formacie na jasnych tłach.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_with_text_vertical.svg',
-    filename: 'Logo_KNPiMI_with_text_vertical.svg',
+      'Pionowy, symetryczny układ znaku z sygnetem nad typografią w oficjalnym gradiencie marki. Idealny na plakaty, roll-upy, okładki oraz materiały o węższym formacie na jasnych tłach.',
+    baseName: 'Logo_KNPiMI_with_text_vertical',
+    layout: 'symmetric',
+    color: 'gradient',
     previewBg: 'light',
     aspectRatio: '1.4:1 (Wertykalny)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '1850×1300 px',
   },
   {
     id: 'vertical-black',
@@ -146,11 +198,12 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp wertykalny (Mono)',
     description:
       'Jednobarwny pionowy układ znaku w kolorze grafitowym (#1D1D1B). Przeznaczony do druku monochromatycznego, certyfikatów oraz jasnych materiałów bez gradientu.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_black_with_text_vertical.svg',
-    filename: 'Logo_KNPiMI_black_with_text_vertical.svg',
+    baseName: 'Logo_KNPiMI_black_with_text_vertical',
+    layout: 'symmetric',
+    color: 'dark',
     previewBg: 'light',
     aspectRatio: '1.4:1 (Wertykalny)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '1850×1300 px',
   },
   {
     id: 'vertical-white',
@@ -158,13 +211,72 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp wertykalny (Inwersja)',
     description:
       'Pionowy układ znaku z sygnetem i białą typografią (#FFFFFF). Dedykowany do ciemnych plakatów, grafik w mediach społecznościowych oraz prezentacji.',
-    path: '/svg/KNPIMI/Logo_KNPiMI_white_with_text_vertical.svg',
-    filename: 'Logo_KNPiMI_white_with_text_vertical.svg',
+    baseName: 'Logo_KNPiMI_white_with_text_vertical',
+    layout: 'symmetric',
+    color: 'light',
     previewBg: 'dark',
     aspectRatio: '1.4:1 (Wertykalny)',
-    format: 'SVG (Wektor)',
+    rasterDimensions: '1850×1300 px',
   },
 ];
+
+function getAssetPath(asset: LogoAsset, format: LogoFormat): string {
+  return `/${format}/KNPIMI/${asset.baseName}.${format}`;
+}
+
+function getAssetFilename(asset: LogoAsset, format: LogoFormat): string {
+  return `${asset.baseName}.${format}`;
+}
+
+function getLogoImageSizing(
+  layout: LogoLayout,
+  context: 'showcase-single' | 'showcase-strip' | 'masonry'
+): string {
+  if (layout === 'horizontal') {
+    if (context === 'showcase-single') {
+      return 'w-full max-w-[520px] aspect-[1575/425] h-auto';
+    }
+    if (context === 'showcase-strip') {
+      return 'w-[300px] sm:w-[420px] aspect-[1575/425] h-auto';
+    }
+    return 'w-full max-w-[300px] aspect-[1575/425] h-auto';
+  }
+
+  if (layout === 'symmetric') {
+    if (context === 'showcase-single') {
+      return 'h-36 sm:h-44 w-auto max-w-full aspect-[925/650]';
+    }
+    if (context === 'showcase-strip') {
+      return 'h-32 sm:h-40 w-auto aspect-[925/650]';
+    }
+    return 'h-32 w-auto max-w-full aspect-[925/650]';
+  }
+
+  // sygnet (1:1)
+  if (context === 'showcase-single') {
+    return 'h-36 sm:h-44 w-auto max-w-full aspect-square';
+  }
+  if (context === 'showcase-strip') {
+    return 'h-32 sm:h-40 w-auto aspect-square';
+  }
+  return 'h-36 w-auto max-w-full aspect-square';
+}
+
+function getLogoIntrinsicSize(layout: LogoLayout): {
+  width: number;
+  height: number;
+} {
+  if (layout === 'horizontal') return { width: 1575, height: 425 };
+  if (layout === 'symmetric') return { width: 925, height: 650 };
+  return { width: 425, height: 425 };
+}
+
+function getFormatOption(format: LogoFormat): LogoFormatOption {
+  return (
+    LOGO_FORMAT_OPTIONS.find((option) => option.id === format) ??
+    LOGO_FORMAT_OPTIONS[0]
+  );
+}
 
 interface ColorDef {
   name: string;
@@ -231,7 +343,7 @@ interface CopiedState {
   mode: CopiedMode;
 }
 
-function supportsSvgClipboard(): boolean {
+function supportsClipboardForFormat(format: LogoFormat): boolean {
   if (
     typeof window === 'undefined' ||
     typeof ClipboardItem === 'undefined' ||
@@ -239,10 +351,11 @@ function supportsSvgClipboard(): boolean {
   ) {
     return false;
   }
+  const { mime } = getFormatOption(format);
   if (typeof ClipboardItem.supports === 'function') {
-    return ClipboardItem.supports('image/svg+xml');
+    return ClipboardItem.supports(mime);
   }
-  return true;
+  return format === 'png' || format === 'svg';
 }
 
 interface CopyHandlerProps {
@@ -271,7 +384,7 @@ function IdentityHeroSection() {
         <p className="max-w-3xl text-lg text-muted-foreground leading-relaxed text-pretty">
           {t(
             'Identity2026.subtitle',
-            'Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki działającego przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki wektorowe SVG.'
+            'Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki działającego przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki logo w formatach SVG, PNG i WebP.'
           )}
         </p>
 
@@ -280,7 +393,7 @@ function IdentityHeroSection() {
             nativeButton={false}
             className="cursor-pointer gap-2"
             render={
-              <a href="#pliki-logo">
+              <a href="#konfigurator-logo">
                 <RiDownloadLine className="h-4 w-4" />
                 <span>{t('Identity2026.heroCta', 'Pobierz pliki logo')}</span>
               </a>
@@ -316,162 +429,674 @@ function IdentityHeroSection() {
   );
 }
 
-function LogoAssetCard({
-  asset,
-  copiedMode,
-  canCopyFile,
-  onCopyAsset,
-}: {
-  asset: LogoAsset;
-  copiedMode: CopiedMode | null;
-  canCopyFile: boolean;
-  onCopyAsset: (asset: LogoAsset) => void;
-}) {
-  const { t } = useTranslation();
-  const isDarkContainer = asset.previewBg === 'dark';
-
+function ColorSwatchDot({ color }: { color: ShowcaseColor }) {
+  if (color === 'gradient') {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-block size-3 shrink-0 rounded-full bg-(image:--primary-gradient) ring-1 ring-black/15 dark:ring-white/25"
+      />
+    );
+  }
+  if (color === 'light') {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-block size-3 shrink-0 rounded-full bg-white ring-1 ring-neutral-400 dark:ring-neutral-500"
+      />
+    );
+  }
+  if (color === 'dark') {
+    return (
+      <span
+        aria-hidden="true"
+        className="inline-block size-3 shrink-0 rounded-full bg-[#1D1D1B] ring-1 ring-black/20 dark:ring-white/30"
+      />
+    );
+  }
   return (
-    <Card className="group flex flex-col justify-between border-none bg-muted/50 shadow-sm transition-[translate,box-shadow,background-color] duration-300 hover:-translate-y-1 hover:shadow-md dark:hover:bg-muted/70 overflow-hidden">
-      <CardHeader className="space-y-2">
-        <div className="flex items-center justify-between">
-          <Badge variant="outline" className="text-xs font-semibold">
-            {asset.category}
-          </Badge>
-          <span className="text-xs text-muted-foreground font-mono">
-            {asset.format}
-          </span>
-        </div>
-        <CardTitle className="text-xl group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-          {asset.name}
-        </CardTitle>
-        <CardDescription className="text-sm leading-relaxed">
-          {asset.description}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <div
-          className={`relative flex min-h-[220px] w-full items-center justify-center rounded-xl p-8 transition-colors ${
-            isDarkContainer
-              ? 'bg-[#0f172a] border border-slate-800'
-              : 'bg-white border border-neutral-200 dark:border-neutral-800'
-          }`}
-        >
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground pointer-events-none" />
-
-          <img
-            src={asset.path}
-            alt={asset.name}
-            className="relative z-10 max-h-36 max-w-full object-contain drop-shadow-xs"
-          />
-
-          <div className="absolute top-2 right-2">
-            <span
-              className={`text-[10px] font-mono px-2 py-0.5 rounded-full uppercase tracking-wider ${
-                isDarkContainer
-                  ? 'bg-slate-800 text-slate-300'
-                  : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300'
-              }`}
-            >
-              {isDarkContainer ? 'Tło ciemne' : 'Tło jasne'}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between text-xs text-muted-foreground gap-2 pt-1">
-          <div className="flex items-center gap-1.5 font-mono min-w-0">
-            <span className="font-semibold text-foreground shrink-0">
-              Plik:
-            </span>
-            <span className="break-all">{asset.filename}</span>
-          </div>
-          <div className="flex items-center gap-1.5 font-mono">
-            <span className="font-semibold text-foreground">Proporcje:</span>
-            <span>{asset.aspectRatio}</span>
-          </div>
-        </div>
-      </CardContent>
-
-      <CardFooter className="flex flex-wrap items-center gap-2 pt-2 border-t border-border/40">
-        <Button
-          size="sm"
-          nativeButton={false}
-          className="flex-1 cursor-pointer gap-1.5"
-          render={
-            <a href={asset.path} download={asset.filename}>
-              <RiDownloadLine className="h-4 w-4" />
-              <span>{t('Identity2026.downloadSvg', 'Pobierz SVG')}</span>
-            </a>
-          }
-        />
-
-        <Button
-          variant="outline"
-          size="sm"
-          nativeButton={false}
-          className="cursor-pointer gap-1.5"
-          render={
-            <a
-              href={asset.path}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={t('Identity2026.openInTab', 'Otwórz w nowej karcie')}
-              aria-label={`${asset.name} — ${t('Identity2026.openInTab', 'Otwórz w nowej karcie')}`}
-            >
-              <RiExternalLinkLine aria-hidden="true" className="h-4 w-4" />
-              <span className="hidden sm:inline">Podgląd</span>
-            </a>
-          }
-        />
-
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => onCopyAsset(asset)}
-          className="cursor-pointer gap-1.5"
-          title={
-            canCopyFile
-              ? t('Identity2026.copyFileTitle', 'Kopiuj plik SVG do schowka')
-              : t('Identity2026.copyUrlTitle', 'Kopiuj link do podglądu pliku')
-          }
-        >
-          {copiedMode ? (
-            <>
-              <RiCheckLine
-                aria-hidden="true"
-                className="h-4 w-4 text-emerald-700 dark:text-emerald-400"
-              />
-              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                {copiedMode === 'file'
-                  ? t('Identity2026.copiedFile', 'Skopiowano plik!')
-                  : t('Identity2026.copiedUrl', 'Skopiowano URL!')}
-              </span>
-            </>
-          ) : (
-            <>
-              <RiFileCopyLine aria-hidden="true" className="h-4 w-4" />
-              <span>
-                {canCopyFile
-                  ? t('Identity2026.copyFile', 'Kopiuj plik')
-                  : t('Identity2026.copyUrl', 'Kopiuj URL')}
-              </span>
-            </>
-          )}
-        </Button>
-      </CardFooter>
-    </Card>
+    <span
+      aria-hidden="true"
+      className="inline-block size-3 shrink-0 rounded-full bg-[conic-gradient(#2E64AE_0deg_120deg,#9F64A6_120deg_210deg,#ffffff_210deg_285deg,#1D1D1B_285deg_360deg)] ring-1 ring-black/20 dark:ring-white/30"
+    />
   );
 }
 
-function LogoAssetsSection({
+interface LogoShowcaseProps {
+  sectionRef: React.RefObject<HTMLElement | null>;
+  selectedType: ShowcaseType;
+  selectedLayout: ShowcaseLayout;
+  selectedColor: ShowcaseColor;
+  onChangeType: (value: ShowcaseType) => void;
+  onChangeLayout: (value: ShowcaseLayout) => void;
+  onChangeColor: (value: ShowcaseColor) => void;
+  onSelectSingleAsset: (asset: LogoAsset) => void;
+  copiedState: CopiedState | null;
+  onCopyAsset: (asset: LogoAsset, format: LogoFormat) => void;
+}
+
+function LogoShowcaseSection({
+  sectionRef,
+  selectedType,
+  selectedLayout,
+  selectedColor,
+  onChangeType,
+  onChangeLayout,
+  onChangeColor,
+  onSelectSingleAsset,
   copiedState,
   onCopyAsset,
+}: LogoShowcaseProps) {
+  const { t } = useTranslation();
+  const [isPackingZip, setIsPackingZip] = useState(false);
+  const [zipJustDownloaded, setZipJustDownloaded] = useState(false);
+
+  const typeItems: Record<ShowcaseType, string> = {
+    svg: 'SVG',
+    webp: 'WebP',
+    png: 'PNG',
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const layoutItems: Record<ShowcaseLayout, string> = {
+    horizontal: t('Identity2026.showcase.layoutHorizontal', 'Horyzontalny'),
+    symmetric: t('Identity2026.showcase.layoutSymmetric', 'Symetryczny'),
+    sygnet: t('Identity2026.showcase.layoutSygnet', 'Sygnet'),
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const colorItems: Record<ShowcaseColor, string> = {
+    gradient: t('Identity2026.showcase.colorGradient', 'Gradient'),
+    light: t('Identity2026.showcase.colorLight', 'Jasny'),
+    dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const matchedAssets = logoAssets.filter(
+    (asset) =>
+      (selectedLayout === 'all' || asset.layout === selectedLayout) &&
+      (selectedColor === 'all' || asset.color === selectedColor)
+  );
+
+  const matchedTypes: LogoFormat[] =
+    selectedType === 'all' ? ['svg', 'webp', 'png'] : [selectedType];
+
+  const isZipBundle =
+    selectedType === 'all' ||
+    selectedLayout === 'all' ||
+    selectedColor === 'all';
+
+  const totalFiles = matchedAssets.length * matchedTypes.length;
+  const singleAsset = matchedAssets[0];
+  const singleType = matchedTypes[0];
+  const singleCopyKey = `${singleAsset.id}-${singleType}`;
+  const singleCopiedMode =
+    copiedState?.key === singleCopyKey ? copiedState.mode : null;
+  const canCopySingleFile = supportsClipboardForFormat(singleType);
+
+  const zipNameParts = ['KNPiMI_logo'];
+  if (selectedLayout !== 'all') zipNameParts.push(selectedLayout);
+  if (selectedColor !== 'all') zipNameParts.push(selectedColor);
+  if (selectedType !== 'all') zipNameParts.push(selectedType);
+  if (zipNameParts.length === 1) zipNameParts.push('all');
+  const zipFilename = `${zipNameParts.join('_')}.zip`;
+
+  const handleDownloadZip = async () => {
+    if (isPackingZip) return;
+    setIsPackingZip(true);
+    try {
+      const filesToFetch = matchedAssets.flatMap((asset) =>
+        matchedTypes.map((type) => ({
+          url: getAssetPath(asset, type),
+          entryName:
+            matchedTypes.length > 1
+              ? `${type}/${getAssetFilename(asset, type)}`
+              : getAssetFilename(asset, type),
+        }))
+      );
+
+      const entries = await Promise.all(
+        filesToFetch.map(async ({ url, entryName }) => {
+          const response = await fetch(url);
+          if (!response.ok) {
+            throw new Error(`Failed to fetch ${url}`);
+          }
+          const buffer = await response.arrayBuffer();
+          return {
+            name: entryName,
+            data: new Uint8Array(buffer),
+          };
+        })
+      );
+
+      const zipBlob = createZipBlob(entries);
+      const blobUrl = URL.createObjectURL(zipBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = zipFilename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      setZipJustDownloaded(true);
+      setTimeout(() => setZipJustDownloaded(false), 2200);
+    } catch {
+      // Download failed
+    } finally {
+      setIsPackingZip(false);
+    }
+  };
+
+  const allRequireDarkBg = matchedAssets.every(
+    (asset) => asset.previewBg === 'dark'
+  );
+  const allRequireLightBg = matchedAssets.every(
+    (asset) => asset.previewBg === 'light'
+  );
+  const hasMixedContrast = !allRequireDarkBg && !allRequireLightBg;
+
+  const isCanvasSurfaceDark = allRequireDarkBg || hasMixedContrast;
+
+  const canvasClassName = allRequireDarkBg
+    ? 'bg-[#0f172a] border border-slate-800'
+    : hasMixedContrast
+      ? 'bg-[#6b7a8f] border border-slate-500/40 bg-[linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%),linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]'
+      : 'bg-white border border-neutral-200 dark:border-neutral-800';
+
+  const triggerClassName =
+    'border-y-0 border-r-0 border-l! border-foreground/15 bg-foreground/10 px-2.5 text-xs font-medium text-foreground hover:bg-foreground/15 sm:px-3 sm:text-sm dark:border-primary-foreground/20 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
+
+  return (
+    <section
+      ref={sectionRef}
+      id="konfigurator-logo"
+      className="container mx-auto max-w-6xl px-4 pb-8 md:pb-12 scroll-mt-24"
+    >
+      <Card className="relative overflow-hidden border border-border/60 bg-muted/40 shadow-sm rounded-3xl p-5 sm:p-8 md:p-10">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[36rem] -translate-x-1/2 rounded-full bg-(image:--primary-gradient) opacity-[0.09] blur-3xl"
+        />
+
+        <div className="relative flex flex-col items-center gap-6">
+          <div className="w-full max-w-3xl">
+            <div
+              className={`relative flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
+            >
+              {!hasMixedContrast && (
+                <div className="absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground pointer-events-none" />
+              )}
+
+              <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className={`text-[11px] font-medium px-2.5 py-1 rounded-full backdrop-blur-sm ${
+                    isCanvasSurfaceDark
+                      ? 'bg-black/30 text-white/90 border border-white/10'
+                      : 'bg-neutral-100/90 text-neutral-700 border border-neutral-200/80 dark:bg-neutral-800/90 dark:text-neutral-200 dark:border-neutral-700/80'
+                  }`}
+                >
+                  {matchedAssets.length === 1
+                    ? singleAsset.name
+                    : t(
+                        'Identity2026.showcase.bundlePreview',
+                        'Podgląd wariantów w paczce ({{count}})',
+                        { count: matchedAssets.length }
+                      )}
+                </span>
+
+                <span
+                  className={`text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm ${
+                    isCanvasSurfaceDark
+                      ? 'bg-black/30 text-white/85 border border-white/10'
+                      : 'bg-neutral-100/90 text-neutral-600 border border-neutral-200/80 dark:bg-neutral-800/90 dark:text-neutral-300 dark:border-neutral-700/80'
+                  }`}
+                >
+                  {selectedType === 'all'
+                    ? 'SVG • WebP • PNG'
+                    : matchedAssets.length === 1
+                      ? singleType === 'svg'
+                        ? getFormatOption('svg').badgeText
+                        : `${getFormatOption(singleType).label} • ${singleAsset.rasterDimensions}`
+                      : getFormatOption(singleType).label}
+                </span>
+              </div>
+
+              {matchedAssets.length === 1 ? (
+                <div
+                  className={`relative z-10 flex max-w-full items-center justify-center ${
+                    singleAsset.layout === 'horizontal'
+                      ? 'w-full max-w-[520px]'
+                      : 'w-fit'
+                  }`}
+                >
+                  <img
+                    src={getAssetPath(singleAsset, 'svg')}
+                    alt={singleAsset.name}
+                    width={getLogoIntrinsicSize(singleAsset.layout).width}
+                    height={getLogoIntrinsicSize(singleAsset.layout).height}
+                    className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset.layout, 'showcase-single')}`}
+                  />
+                </div>
+              ) : (
+                <ScrollArea className="relative z-10 w-full rounded-xl">
+                  <div className="mx-auto flex w-max items-center gap-6 px-2 pt-2 pb-5">
+                    {matchedAssets.map((asset) => {
+                      const intrinsic = getLogoIntrinsicSize(asset.layout);
+                      return (
+                        <button
+                          key={asset.id}
+                          type="button"
+                          onClick={() => onSelectSingleAsset(asset)}
+                          className={`group/tile relative flex shrink-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl p-4 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                            isCanvasSurfaceDark
+                              ? 'border border-white/10 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.1]'
+                              : 'border border-black/[0.08] bg-black/[0.02] hover:border-black/25 hover:bg-black/[0.05]'
+                          }`}
+                          title={asset.name}
+                        >
+                          <img
+                            src={getAssetPath(asset, 'svg')}
+                            alt={asset.name}
+                            width={intrinsic.width}
+                            height={intrinsic.height}
+                            className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset.layout, 'showcase-strip')}`}
+                          />
+                          <span
+                            className={`text-xs font-mono transition-colors ${
+                              isCanvasSurfaceDark
+                                ? 'text-white/75 group-hover/tile:text-white'
+                                : 'text-neutral-600 group-hover/tile:text-neutral-950'
+                            }`}
+                          >
+                            {layoutItems[asset.layout]} •{' '}
+                            {colorItems[asset.color]}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <ScrollBar orientation="horizontal" />
+                </ScrollArea>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col items-center gap-3 w-full">
+            <ButtonGroup className="max-w-full shadow-xs rounded-4xl">
+              {isZipBundle ? (
+                <Button
+                  size="default"
+                  type="button"
+                  disabled={isPackingZip}
+                  onClick={handleDownloadZip}
+                  className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
+                >
+                  {isPackingZip ? (
+                    <RiLoader4Line
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin"
+                    />
+                  ) : zipJustDownloaded ? (
+                    <RiCheckLine
+                      aria-hidden="true"
+                      className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+                    />
+                  ) : (
+                    <RiFolderZipLine aria-hidden="true" className="h-4 w-4" />
+                  )}
+                  <span>
+                    {isPackingZip
+                      ? t('Identity2026.showcase.packingZip', 'Pakowanie...')
+                      : zipJustDownloaded
+                        ? t(
+                            'Identity2026.showcase.downloadedZip',
+                            'Pobrano ZIP!'
+                          )
+                        : t(
+                            'Identity2026.showcase.downloadZip',
+                            'Pobierz ZIP ({{count}})',
+                            { count: totalFiles }
+                          )}
+                  </span>
+                </Button>
+              ) : (
+                <Button
+                  size="default"
+                  nativeButton={false}
+                  className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
+                  render={
+                    <a
+                      href={getAssetPath(singleAsset, singleType)}
+                      download={getAssetFilename(singleAsset, singleType)}
+                    >
+                      <RiDownloadLine aria-hidden="true" className="h-4 w-4" />
+                      <span>{t('Identity2026.download', 'Pobierz')}</span>
+                    </a>
+                  }
+                />
+              )}
+
+              <Select
+                items={typeItems}
+                value={selectedType}
+                onValueChange={(value) => {
+                  if (
+                    value === 'svg' ||
+                    value === 'webp' ||
+                    value === 'png' ||
+                    value === 'all'
+                  ) {
+                    onChangeType(value);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t(
+                    'Identity2026.showcase.typeLabel',
+                    'Wybierz typ pliku'
+                  )}
+                  className={triggerClassName}
+                >
+                  <span className="hidden opacity-70 sm:inline">
+                    {t('Identity2026.showcase.typePrefix', 'Typ:')}
+                  </span>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>
+                      {t('Identity2026.showcase.typeGroupLabel', 'Typ pliku')}
+                    </SelectLabel>
+                    <SelectItem value="svg" className="text-xs">
+                      <span className="font-mono font-semibold">SVG</span>
+                      <span className="ml-auto text-[11px] opacity-65">
+                        Wektor
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="webp" className="text-xs">
+                      <span className="font-mono font-semibold">WebP</span>
+                      <span className="ml-auto text-[11px] opacity-65">
+                        Web
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="png" className="text-xs">
+                      <span className="font-mono font-semibold">PNG</span>
+                      <span className="ml-auto text-[11px] opacity-65">
+                        Raster
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="all" className="text-xs font-medium">
+                      <span>
+                        {t(
+                          'Identity2026.showcase.allTypes',
+                          'Wszystkie (SVG, WebP, PNG)'
+                        )}
+                      </span>
+                    </SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <Select
+                items={layoutItems}
+                value={selectedLayout}
+                onValueChange={(value) => {
+                  if (
+                    value === 'horizontal' ||
+                    value === 'symmetric' ||
+                    value === 'sygnet' ||
+                    value === 'all'
+                  ) {
+                    onChangeLayout(value);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t(
+                    'Identity2026.showcase.formatLabel',
+                    'Wybierz format logotypu'
+                  )}
+                  className={triggerClassName}
+                >
+                  <span className="hidden opacity-70 sm:inline">
+                    {t('Identity2026.showcase.formatPrefix', 'Format:')}
+                  </span>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>
+                      {t(
+                        'Identity2026.showcase.formatGroupLabel',
+                        'Format logotypu'
+                      )}
+                    </SelectLabel>
+                    <SelectItem value="horizontal" className="text-xs">
+                      <span>{layoutItems.horizontal}</span>
+                      <span className="ml-auto font-mono text-[11px] opacity-65">
+                        3.7:1
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="symmetric" className="text-xs">
+                      <span>{layoutItems.symmetric}</span>
+                      <span className="ml-auto font-mono text-[11px] opacity-65">
+                        1.4:1
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="sygnet" className="text-xs">
+                      <span>{layoutItems.sygnet}</span>
+                      <span className="ml-auto font-mono text-[11px] opacity-65">
+                        1:1
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="all" className="text-xs font-medium">
+                      {t(
+                        'Identity2026.showcase.allFormats',
+                        'Wszystkie układy'
+                      )}
+                    </SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+
+              <Select
+                items={colorItems}
+                value={selectedColor}
+                onValueChange={(value) => {
+                  if (
+                    value === 'gradient' ||
+                    value === 'light' ||
+                    value === 'dark' ||
+                    value === 'all'
+                  ) {
+                    onChangeColor(value);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  aria-label={t(
+                    'Identity2026.showcase.colorLabel',
+                    'Wybierz kolorystykę logotypu'
+                  )}
+                  className={triggerClassName}
+                >
+                  <ColorSwatchDot color={selectedColor} />
+                  <span className="hidden opacity-70 sm:inline">
+                    {t('Identity2026.showcase.colorPrefix', 'Kolor:')}
+                  </span>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>
+                      {t(
+                        'Identity2026.showcase.colorGroupLabel',
+                        'Kolorystyka'
+                      )}
+                    </SelectLabel>
+                    <SelectItem value="gradient" className="text-xs">
+                      <ColorSwatchDot color="gradient" />
+                      <span>{colorItems.gradient}</span>
+                    </SelectItem>
+                    <SelectItem value="light" className="text-xs">
+                      <ColorSwatchDot color="light" />
+                      <span>
+                        {t(
+                          'Identity2026.showcase.colorLightDesc',
+                          'Jasny (Biały)'
+                        )}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="dark" className="text-xs">
+                      <ColorSwatchDot color="dark" />
+                      <span>
+                        {t(
+                          'Identity2026.showcase.colorDarkDesc',
+                          'Ciemny (Grafit)'
+                        )}
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="all" className="text-xs font-medium">
+                      <ColorSwatchDot color="all" />
+                      <span>
+                        {t(
+                          'Identity2026.showcase.allColors',
+                          'Wszystkie kolory'
+                        )}
+                      </span>
+                    </SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </ButtonGroup>
+
+            {isZipBundle ? (
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+                <span className="font-mono">{zipFilename}</span>
+                <span aria-hidden="true">•</span>
+                <div className="flex flex-wrap items-center justify-center gap-1.5">
+                  {matchedTypes.map((type) => (
+                    <span
+                      key={type}
+                      className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60"
+                    >
+                      {matchedTypes.length > 1
+                        ? `${type}/`
+                        : type.toUpperCase()}{' '}
+                      ({matchedAssets.length})
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+                <span className="font-mono">
+                  {getAssetFilename(singleAsset, singleType)} •{' '}
+                  {singleType === 'svg'
+                    ? getFormatOption('svg').badgeText
+                    : singleAsset.rasterDimensions}
+                </span>
+                <span aria-hidden="true" className="hidden sm:inline">
+                  •
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    nativeButton={false}
+                    className="cursor-pointer gap-1"
+                    render={
+                      <a
+                        href={getAssetPath(singleAsset, singleType)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <RiExternalLinkLine
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                        <span>Podgląd</span>
+                      </a>
+                    }
+                  />
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    type="button"
+                    onClick={() => onCopyAsset(singleAsset, singleType)}
+                    className="cursor-pointer gap-1"
+                  >
+                    {singleCopiedMode ? (
+                      <>
+                        <RiCheckLine
+                          aria-hidden="true"
+                          className="size-3.5 text-emerald-700 dark:text-emerald-400"
+                        />
+                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                          {singleCopiedMode === 'file'
+                            ? t('Identity2026.copiedFile', 'Skopiowano plik!')
+                            : t('Identity2026.copiedUrl', 'Skopiowano URL!')}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <RiFileCopyLine
+                          aria-hidden="true"
+                          className="size-3.5"
+                        />
+                        <span>
+                          {canCopySingleFile
+                            ? t('Identity2026.copyFile', 'Kopiuj plik')
+                            : t('Identity2026.copyUrl', 'Kopiuj URL')}
+                        </span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+const MASONRY_GALLERY_ITEMS: { assetId: string; heightClass: string }[] = [
+  // Column 1 (staggered: short light -> tall dark -> medium light)
+  { assetId: 'full-dark', heightClass: 'min-h-[172px]' },
+  { assetId: 'mark-white', heightClass: 'min-h-[280px]' },
+  { assetId: 'vertical-black', heightClass: 'min-h-[224px]' },
+  // Column 2 (staggered: medium light -> short dark -> tall light)
+  { assetId: 'vertical-dark', heightClass: 'min-h-[246px]' },
+  { assetId: 'full-white', heightClass: 'min-h-[164px]' },
+  { assetId: 'mark-gradient', heightClass: 'min-h-[266px]' },
+  // Column 3 (staggered: tall light -> medium dark -> short light)
+  { assetId: 'mark-black', heightClass: 'min-h-[264px]' },
+  { assetId: 'vertical-white', heightClass: 'min-h-[236px]' },
+  { assetId: 'full-black', heightClass: 'min-h-[176px]' },
+];
+
+function LogoAssetsSection({
+  activeSingleAssetId,
+  onSelectAsset,
 }: {
-  copiedState: CopiedState | null;
-  onCopyAsset: (asset: LogoAsset) => void;
+  activeSingleAssetId: string | null;
+  onSelectAsset: (asset: LogoAsset) => void;
 }) {
   const { t } = useTranslation();
-  const canCopyFile = supportsSvgClipboard();
+
+  const layoutLabels: Record<LogoLayout, string> = {
+    horizontal: t('Identity2026.showcase.layoutHorizontal', 'Horyzontalny'),
+    symmetric: t('Identity2026.showcase.layoutSymmetric', 'Symetryczny'),
+    sygnet: t('Identity2026.showcase.layoutSygnet', 'Sygnet'),
+  };
+
+  const colorLabels: Record<LogoColor, string> = {
+    gradient: t('Identity2026.showcase.colorGradient', 'Gradient'),
+    light: t('Identity2026.showcase.colorLight', 'Jasny'),
+    dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
+  };
 
   return (
     <section
@@ -482,7 +1107,7 @@ function LogoAssetsSection({
         <div className="flex flex-col items-center text-center space-y-3">
           <Badge variant="secondary" className="px-3 py-1 text-sm font-medium">
             <RiArtboardLine className="mr-2 h-4 w-4" />
-            {t('Identity2026.logosSection.badge', 'Zasoby Wektorowe')}
+            {t('Identity2026.logosSection.badge', 'Galeria Wariantów')}
           </Badge>
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
             {t(
@@ -493,23 +1118,106 @@ function LogoAssetsSection({
           <p className="max-w-2xl text-base text-muted-foreground">
             {t(
               'Identity2026.logosSection.paragraph',
-              'Zbiór oficjalnych wektorowych plików znaku KNPiMI. Każdy wariant został zoptymalizowany pod kątem skalowalności i precyzji renderowania na ekranie oraz w druku.'
+              'Przegląd wszystkich 9 oficjalnych wariantów znaku KNPiMI. Kliknij wybrany element, aby otworzyć go w konfiguratorze, sprawdzić tło i pobrać w formacie SVG, PNG lub WebP.'
             )}
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {logoAssets.map((asset) => (
-            <LogoAssetCard
-              key={asset.id}
-              asset={asset}
-              copiedMode={
-                copiedState?.key === asset.id ? copiedState.mode : null
-              }
-              canCopyFile={canCopyFile}
-              onCopyAsset={onCopyAsset}
-            />
-          ))}
+        <div className="columns-1 gap-4 space-y-4 sm:columns-2 lg:columns-3">
+          {MASONRY_GALLERY_ITEMS.map(({ assetId, heightClass }) => {
+            const asset = logoAssets.find((item) => item.id === assetId);
+            if (!asset) return null;
+            const isDark = asset.previewBg === 'dark';
+            const isActive = activeSingleAssetId === asset.id;
+
+            return (
+              <button
+                key={asset.id}
+                type="button"
+                onClick={() => onSelectAsset(asset)}
+                className={`group relative flex w-full break-inside-avoid cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-5 text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${heightClass} ${
+                  isDark
+                    ? 'bg-[#0f172a] border border-slate-800 hover:border-slate-600'
+                    : 'bg-white border border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600'
+                } ${
+                  isActive
+                    ? 'ring-2 ring-blue-500 ring-offset-2 ring-offset-background'
+                    : ''
+                }`}
+              >
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_65%_55%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground" />
+
+                <div className="relative z-10 flex items-center justify-between gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      isDark
+                        ? 'bg-slate-800/90 text-slate-200'
+                        : 'bg-neutral-100 text-neutral-700'
+                    }`}
+                  >
+                    <ColorSwatchDot color={asset.color} />
+                    <span>{layoutLabels[asset.layout]}</span>
+                  </span>
+
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] transition-colors ${
+                      isActive
+                        ? 'bg-blue-600 text-white'
+                        : isDark
+                          ? 'bg-slate-800/90 text-slate-300 group-hover:bg-white group-hover:text-slate-900'
+                          : 'bg-neutral-100 text-neutral-600 group-hover:bg-neutral-900 group-hover:text-white'
+                    }`}
+                  >
+                    <span>
+                      {isActive
+                        ? t('Identity2026.gallery.selected', 'Wybrany')
+                        : colorLabels[asset.color]}
+                    </span>
+                    <RiArrowRightUpLine
+                      aria-hidden="true"
+                      className="size-3 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    />
+                  </span>
+                </div>
+
+                <div className="relative z-10 flex w-full flex-1 items-center justify-center py-6 px-3">
+                  <img
+                    src={getAssetPath(asset, 'svg')}
+                    alt={asset.name}
+                    width={getLogoIntrinsicSize(asset.layout).width}
+                    height={getLogoIntrinsicSize(asset.layout).height}
+                    className={`object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.04] ${getLogoImageSizing(asset.layout, 'masonry')}`}
+                  />
+                </div>
+
+                <div className="relative z-10 flex items-end justify-between gap-2 pt-1">
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-sm font-semibold ${
+                        isDark ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
+                      {asset.name}
+                    </p>
+                    <p
+                      className={`truncate font-mono text-[11px] ${
+                        isDark ? 'text-slate-400' : 'text-neutral-500'
+                      }`}
+                    >
+                      {asset.baseName} • {asset.aspectRatio}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 text-[11px] font-medium opacity-0 transition-opacity duration-200 group-hover:opacity-100 ${
+                      isDark ? 'text-sky-300' : 'text-blue-600'
+                    }`}
+                  >
+                    {t('Identity2026.gallery.configure', 'Konfiguruj')}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -717,11 +1425,13 @@ function TypographySection() {
                 Font Logotypu
               </Badge>
               <span className="text-xs text-muted-foreground font-mono">
-                Google Fonts
+                Geometric Sans
               </span>
             </div>
             <div>
-              <h3 className="text-2xl font-bold tracking-tight">Poppins</h3>
+              <h3 className="text-2xl font-bold tracking-tight">
+                Fieldwork Geo
+              </h3>
               <p className="text-sm text-muted-foreground mt-1">
                 Krój geometryczny o czystych liniach, wykorzystywany w
                 oficjalnym napisie znaku KNPiMI.
@@ -730,18 +1440,18 @@ function TypographySection() {
             <div className="space-y-3 rounded-lg bg-background p-4 border border-border/40">
               <div>
                 <span className="text-xs text-muted-foreground font-mono block">
-                  Poppins Bold (700):
+                  Fieldwork Geo Bold (700):
                 </span>
                 <span className="text-lg font-bold tracking-tight">
-                  Koło Naukowe Programistów
+                  Koło Naukowe
                 </span>
               </div>
               <div>
                 <span className="text-xs text-muted-foreground font-mono block">
-                  Poppins Medium (500):
+                  Fieldwork Geo Regular (400):
                 </span>
-                <span className="text-base font-medium">
-                  i Miłośników Informatyki
+                <span className="text-base font-normal">
+                  Programistów i Miłośników Informatyki
                 </span>
               </div>
             </div>
@@ -1043,7 +1753,32 @@ function AffiliationSection() {
 
 function Identity2026() {
   const { t } = useTranslation();
+  const showcaseRef = useRef<HTMLElement | null>(null);
   const [copiedState, setCopiedState] = useState<CopiedState | null>(null);
+  const [selectedType, setSelectedType] = useState<ShowcaseType>('svg');
+  const [selectedLayout, setSelectedLayout] =
+    useState<ShowcaseLayout>('horizontal');
+  const [selectedColor, setSelectedColor] = useState<ShowcaseColor>('gradient');
+
+  const activeSingleAssetId =
+    selectedLayout !== 'all' && selectedColor !== 'all'
+      ? (logoAssets.find(
+          (asset) =>
+            asset.layout === selectedLayout && asset.color === selectedColor
+        )?.id ?? null)
+      : null;
+
+  const handleSelectSingleAsset = (asset: LogoAsset, shouldScroll = false) => {
+    setSelectedLayout(asset.layout);
+    setSelectedColor(asset.color);
+    setSelectedType((prev) => (prev === 'all' ? 'svg' : prev));
+    if (shouldScroll) {
+      showcaseRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+    }
+  };
 
   const markCopied = (key: string, mode: CopiedMode) => {
     setCopiedState({ key, mode });
@@ -1061,18 +1796,26 @@ function Identity2026() {
     }
   };
 
-  const handleCopyAsset = async (asset: LogoAsset) => {
-    if (supportsSvgClipboard()) {
+  const handleCopyAsset = async (asset: LogoAsset, format: LogoFormat) => {
+    const assetPath = getAssetPath(asset, format);
+    const { mime } = getFormatOption(format);
+    const copyKey = `${asset.id}-${format}`;
+
+    if (supportsClipboardForFormat(format)) {
       try {
-        const svgBlobPromise = fetch(asset.path).then(async (res) => {
-          if (!res.ok) throw new Error('Failed to fetch SVG');
-          const svgText = await res.text();
-          return new Blob([svgText], { type: 'image/svg+xml' });
+        const blobPromise = fetch(assetPath).then(async (res) => {
+          if (!res.ok) throw new Error(`Failed to fetch ${format}`);
+          if (format === 'svg') {
+            const svgText = await res.text();
+            return new Blob([svgText], { type: mime });
+          }
+          const blob = await res.blob();
+          return blob.type === mime ? blob : new Blob([blob], { type: mime });
         });
         await navigator.clipboard.write([
-          new ClipboardItem({ 'image/svg+xml': svgBlobPromise }),
+          new ClipboardItem({ [mime]: blobPromise }),
         ]);
-        markCopied(asset.id, 'file');
+        markCopied(copyKey, 'file');
         return;
       } catch {
         // Fall back to copying the preview URL
@@ -1082,10 +1825,10 @@ function Identity2026() {
     try {
       const previewUrl =
         typeof window !== 'undefined'
-          ? new URL(asset.path, window.location.origin).href
-          : asset.path;
+          ? new URL(assetPath, window.location.origin).href
+          : assetPath;
       await navigator.clipboard.writeText(previewUrl);
-      markCopied(asset.id, 'url');
+      markCopied(copyKey, 'url');
     } catch {
       // Clipboard write unavailable
     }
@@ -1099,9 +1842,21 @@ function Identity2026() {
           : ''}
       </span>
       <IdentityHeroSection />
-      <LogoAssetsSection
+      <LogoShowcaseSection
+        sectionRef={showcaseRef}
+        selectedType={selectedType}
+        selectedLayout={selectedLayout}
+        selectedColor={selectedColor}
+        onChangeType={setSelectedType}
+        onChangeLayout={setSelectedLayout}
+        onChangeColor={setSelectedColor}
+        onSelectSingleAsset={(asset) => handleSelectSingleAsset(asset, false)}
         copiedState={copiedState}
         onCopyAsset={handleCopyAsset}
+      />
+      <LogoAssetsSection
+        activeSingleAssetId={activeSingleAssetId}
+        onSelectAsset={(asset) => handleSelectSingleAsset(asset, true)}
       />
       <ColorPaletteSection copiedState={copiedState} onCopy={handleCopy} />
       <TypographySection />
