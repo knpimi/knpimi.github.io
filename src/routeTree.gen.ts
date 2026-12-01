@@ -20,6 +20,7 @@ import { Route as Identity2026RouteImport } from './routes/identity/2026'
 import { Route as ProjectsAquasharpRouteImport } from './routes/projects/aquasharp'
 import { Route as ProjectsCodewarehouseRouteImport } from './routes/projects/codewarehouse'
 import { Route as ProjectsEAkademikRouteImport } from './routes/projects/e-akademik'
+import { Route as ProjectsF16cSimulatorRouteImport } from './routes/projects/f16c-simulator'
 import { Route as ProjectsPkwmmapRouteImport } from './routes/projects/pkwmmap'
 import { Route as ProjectsVetlinkRouteImport } from './routes/projects/vetlink'
 import { Route as SectionsCybersecRouteImport } from './routes/sections/cybersec'
@@ -81,6 +82,11 @@ const ProjectsEAkademikRoute = ProjectsEAkademikRouteImport.update({
   path: '/e-akademik',
   getParentRoute: () => ProjectsRoute,
 } as any)
+const ProjectsF16cSimulatorRoute = ProjectsF16cSimulatorRouteImport.update({
+  id: '/f16c-simulator',
+  path: '/f16c-simulator',
+  getParentRoute: () => ProjectsRoute,
+} as any)
 const ProjectsPkwmmapRoute = ProjectsPkwmmapRouteImport.update({
   id: '/pkwmmap',
   path: '/pkwmmap',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
+  '/projects/f16c-simulator': typeof ProjectsF16cSimulatorRoute
   '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
+  '/projects/f16c-simulator': typeof ProjectsF16cSimulatorRoute
   '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
+  '/projects/f16c-simulator': typeof ProjectsF16cSimulatorRoute
   '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
+    | '/projects/f16c-simulator'
     | '/projects/pkwmmap'
     | '/projects/vetlink'
     | '/sections/cybersec'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
+    | '/projects/f16c-simulator'
     | '/projects/pkwmmap'
     | '/projects/vetlink'
     | '/sections/cybersec'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
+    | '/projects/f16c-simulator'
     | '/projects/pkwmmap'
     | '/projects/vetlink'
     | '/sections/cybersec'
@@ -308,6 +320,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsEAkademikRouteImport
       parentRoute: typeof ProjectsRoute
     }
+    '/projects/f16c-simulator': {
+      id: '/projects/f16c-simulator'
+      path: '/f16c-simulator'
+      fullPath: '/projects/f16c-simulator'
+      preLoaderRoute: typeof ProjectsF16cSimulatorRouteImport
+      parentRoute: typeof ProjectsRoute
+    }
     '/projects/pkwmmap': {
       id: '/projects/pkwmmap'
       path: '/pkwmmap'
@@ -362,6 +381,7 @@ interface ProjectsRouteChildren {
   ProjectsAquasharpRoute: typeof ProjectsAquasharpRoute
   ProjectsCodewarehouseRoute: typeof ProjectsCodewarehouseRoute
   ProjectsEAkademikRoute: typeof ProjectsEAkademikRoute
+  ProjectsF16cSimulatorRoute: typeof ProjectsF16cSimulatorRoute
   ProjectsPkwmmapRoute: typeof ProjectsPkwmmapRoute
   ProjectsVetlinkRoute: typeof ProjectsVetlinkRoute
 }
@@ -370,6 +390,7 @@ const ProjectsRouteChildren: ProjectsRouteChildren = {
   ProjectsAquasharpRoute: ProjectsAquasharpRoute,
   ProjectsCodewarehouseRoute: ProjectsCodewarehouseRoute,
   ProjectsEAkademikRoute: ProjectsEAkademikRoute,
+  ProjectsF16cSimulatorRoute: ProjectsF16cSimulatorRoute,
   ProjectsPkwmmapRoute: ProjectsPkwmmapRoute,
   ProjectsVetlinkRoute: ProjectsVetlinkRoute,
 }

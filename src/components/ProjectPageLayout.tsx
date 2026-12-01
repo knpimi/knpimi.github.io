@@ -121,6 +121,7 @@ const LANGUAGE_DOT_COLOR: Record<string, string> = {
   Docker: 'bg-sky-500',
   'KMP / Go': 'bg-cyan-500',
   'Java / Expo': 'bg-amber-500',
+  'Markdown / Excalidraw': 'bg-indigo-500',
 };
 
 const cardClass =

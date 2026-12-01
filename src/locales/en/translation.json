@@ -1,6 +1,7 @@
 {
   "About": {
     "badge": "",
+    "identityCta": "",
     "paragraph": "",
     "title": ""
   },
@@ -243,16 +244,52 @@
       }
     }
   },
+  "Common": {
+    "opensInNewTab": "",
+    "skipToContent": ""
+  },
   "Contact": {
     "badge": "",
     "discord": {
+      "activeBadge": "",
+      "channels": {
+        "announcements": {
+          "description": "",
+          "name": ""
+        },
+        "cybersec": {
+          "description": "",
+          "name": ""
+        },
+        "dataAndAi": {
+          "description": "",
+          "name": ""
+        },
+        "projects": {
+          "description": "",
+          "name": ""
+        },
+        "webdev": {
+          "description": "",
+          "name": ""
+        }
+      },
+      "channelsLabel": "",
+      "copied": "",
+      "copiedAnnouncement": "",
+      "copyInvite": "",
       "description": "",
-      "online": "",
+      "joinCta": "",
+      "privacyBadge": "",
+      "privacyNote": "",
+      "serverName": "",
+      "serverSubtitle": "",
       "title": ""
     },
     "email": {
       "badge": "",
       "copied": "",
+      "copiedAnnouncement": "",
       "copy": "",
       "description": "",
       "title": ""
@@ -550,14 +587,250 @@
       }
     }
   },
+  "F16CSimulator": {
+    "architecture": {
+      "badge": "",
+      "step1": {
+        "description": "",
+        "title": ""
+      },
+      "step2": {
+        "description": "",
+        "title": ""
+      },
+      "step3": {
+        "description": "",
+        "title": ""
+      },
+      "subtitle": "",
+      "title": ""
+    },
+    "cta": {
+      "description": "",
+      "title": ""
+    },
+    "ejection": {
+      "badge": "",
+      "description": "",
+      "handleLabel": "",
+      "if1": "",
+      "if2": "",
+      "if3": "",
+      "if4": "",
+      "status": "",
+      "title": ""
+    },
+    "excalidraw": {
+      "backBtn": "",
+      "backShort": "",
+      "closeIndex": "",
+      "collapseShort": "",
+      "elementCount_one": "",
+      "elementCount_other": "",
+      "enterFullscreen": "",
+      "exitFullscreen": "",
+      "expandShort": "",
+      "fitShort": "",
+      "fitView": "",
+      "groupModules_one": "",
+      "groupModules_other": "",
+      "groupOverview": "",
+      "hint": "",
+      "loadingCanvas": "",
+      "loadingScene": "",
+      "modulesBtn_one": "",
+      "modulesBtn_other": "",
+      "noModulesFound": "",
+      "openOnGithub": "",
+      "openRepoDiagrams": "",
+      "overviewBtn": "",
+      "sceneLoadError": "",
+      "searchPlaceholder": "",
+      "selectDiagramLabel": "",
+      "switching": "",
+      "syncedFrom_one": "",
+      "syncedFrom_other": "",
+      "syncMissingBadge": "",
+      "syncMissingDesc": "",
+      "tagModule": "",
+      "tagOverview": ""
+    },
+    "features": {
+      "badge": "",
+      "displays": {
+        "badge": "",
+        "description": "",
+        "title": ""
+      },
+      "hardware": {
+        "badge": "",
+        "description": "",
+        "title": ""
+      },
+      "simBridge": {
+        "badge": "",
+        "description": "",
+        "title": ""
+      },
+      "subtitle": "",
+      "title": "",
+      "vault": {
+        "badge": "",
+        "description": "",
+        "title": ""
+      }
+    },
+    "hero": {
+      "badge": "",
+      "cardTitle": "",
+      "ctaZones": "",
+      "rescueMark": "",
+      "scrollDown": "",
+      "sigAin": "",
+      "sigAinDetail": "",
+      "sigBus": "",
+      "sigBusDetail": "",
+      "sigDin": "",
+      "sigDinDetail": "",
+      "sigOut": "",
+      "sigOutDetail": "",
+      "sigRot": "",
+      "sigRotDetail": "",
+      "status": "",
+      "subtitle": "",
+      "ticker1": "",
+      "ticker2": "",
+      "ticker3": "",
+      "ticker4": "",
+      "titleHighlight": "",
+      "titlePrefix": ""
+    },
+    "highlights": {
+      "airframe": {
+        "label": "",
+        "value": ""
+      },
+      "modules": {
+        "label": "",
+        "value": ""
+      },
+      "sims": {
+        "label": "",
+        "value": ""
+      }
+    },
+    "milestones": {
+      "m0": {
+        "desc": "",
+        "title": ""
+      },
+      "m1": {
+        "desc": "",
+        "title": ""
+      },
+      "m2": {
+        "desc": "",
+        "title": ""
+      },
+      "m3": {
+        "desc": "",
+        "title": ""
+      },
+      "m4": {
+        "desc": "",
+        "title": ""
+      },
+      "m5": {
+        "desc": "",
+        "title": ""
+      },
+      "m6": {
+        "desc": "",
+        "title": ""
+      }
+    },
+    "repos": {
+      "badge": "",
+      "docs": {
+        "description": ""
+      },
+      "openRepo": ""
+    },
+    "stats": {
+      "interfaces": "",
+      "modules": "",
+      "platform": "",
+      "zones": ""
+    },
+    "tech": {
+      "badge": "",
+      "docs": {
+        "description": "",
+        "title": ""
+      },
+      "hardware": {
+        "description": "",
+        "title": ""
+      },
+      "simulation": {
+        "description": "",
+        "title": ""
+      },
+      "subtitle": "",
+      "title": ""
+    },
+    "video": {
+      "ariaDemo": "",
+      "ariaExterior": "",
+      "ariaPilot": "",
+      "camDemo": "",
+      "cameraSwitcherAria": "",
+      "camExterior": "",
+      "camPilot": "",
+      "muteBg": "",
+      "pause": "",
+      "pauseBg": "",
+      "play": "",
+      "playBg": "",
+      "unmuteBg": ""
+    },
+    "zones": {
+      "badge": "",
+      "subtitle": "",
+      "title": ""
+    }
+  },
   "Footer": {
+    "carouselRole": "",
     "copyright": "",
+    "goToSlide": "",
+    "identityLink": "",
+    "mapLabel": "",
+    "mapMarkerLabel": "",
+    "nextSlide": "",
+    "partnersCarousel": "",
+    "pauseCarousel": "",
+    "playCarousel": "",
+    "prevSlide": "",
+    "slideLabel": "",
+    "slideRole": "",
     "socialTitle": ""
   },
   "Header": {
+    "closeMenu": "",
+    "collapseSubmenu": "",
     "dark": "",
+    "expandSubmenu": "",
+    "homeLink": "",
     "light": "",
     "logoAlt": "",
+    "menuDescription": "",
+    "menuTitle": "",
+    "mobileNav": "",
+    "openMenu": "",
+    "pkLogoAlt": "",
+    "switchToDark": "",
+    "switchToLight": "",
     "system": "",
     "theme": ""
   },
@@ -566,7 +839,8 @@
     "2": "",
     "3": "",
     "4": "",
-    "5": ""
+    "5": "",
+    "scrollDown": ""
   },
   "Identity2026": {
     "affiliation": {
@@ -585,7 +859,13 @@
       "paragraph": "",
       "title": ""
     },
-    "copyPath": "",
+    "copiedAnnouncement": "",
+    "copiedFile": "",
+    "copiedUrl": "",
+    "copyFile": "",
+    "copyFileTitle": "",
+    "copyUrl": "",
+    "copyUrlTitle": "",
     "downloadSvg": "",
     "heroColors": "",
     "heroCta": "",
@@ -635,6 +915,7 @@
     "atlas": {
       "badge": "",
       "floorPlural": "",
+      "floorPluralGenitive": "",
       "floorSingular": "",
       "subtitle": "",
       "title": ""
@@ -725,6 +1006,7 @@
     "heroJoin": "",
     "heroRepos": "",
     "heroVisuals": "",
+    "openVisualPreview": "",
     "otherProjects": "",
     "repos": {
       "badge": "",
@@ -780,6 +1062,7 @@
       "addTitle": "",
       "close": "",
       "copied": "",
+      "copiedAnnouncement": "",
       "copy": "",
       "copyFeedLabel": "",
       "rememberChoice": "",
@@ -787,6 +1070,7 @@
       "subscribeTitle": ""
     },
     "joinEvent": "",
+    "loading": "",
     "notFound": {
       "paragraph": "",
       "title": ""

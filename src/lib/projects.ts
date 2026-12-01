@@ -3,6 +3,7 @@ import {
   RiBuilding2Line,
   RiDropLine,
   RiMapPin2Line,
+  RiPlaneLine,
   RiStethoscopeLine,
 } from '@remixicon/react';
 import { extractTranslation } from './extractTranslation.tsx';
@@ -98,5 +99,21 @@ export const projects: Project[] = [
     ),
     techPreview: ['Kotlin Multiplatform', 'Go', 'BLE iNode'],
     id: 5,
+  },
+  {
+    // i18next-instrument-ignore-next-line
+    title: 'F-16C Simulator',
+    path: 'f16c-simulator',
+    icon: RiPlaneLine,
+    category: extractTranslation(
+      'Projects.f16cSimulator.category',
+      'Hardware & Sim'
+    ),
+    description: extractTranslation(
+      'Projects.f16cSimulator.description',
+      'Dokumentacja sprzętowa, schematy okablowania 43 modułów i integracja fizycznego kokpitu F-16C Block 50/52 (AF 03-0056) na WM PK pod Falcon BMS i DCS World.'
+    ),
+    techPreview: ['Falcon BMS / DCS', 'PoKeys57E / HID', 'Excalidraw'],
+    id: 6,
   },
 ];

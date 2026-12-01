@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  repository_dispatch:
+    types: [f16c-docs-updated]
 
 permissions:
   contents: write
@@ -22,6 +24,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Checkout F-16C simulator docs
+        uses: actions/checkout@v4
+        with:
+          repository: grupadotnet/f16c-sim-docs
+          ref: main
+          path: .f16c-sim-docs
+
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -33,6 +42,11 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Sync F-16C Excalidraw diagrams
+        env:
+          F16_DOCS_DIR: .f16c-sim-docs
+        run: npm run sync:f16
 
       - name: Build project
         run: npm run build

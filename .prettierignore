@@ -4,3 +4,4 @@ dist
 coverage
 public
 src/routeTree.gen.ts
+.f16c-sim-docs

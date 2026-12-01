@@ -1,6 +1,7 @@
 {
   "About": {
     "badge": "Kim jesteśmy",
+    "identityCta": "Identyfikacja wizualna",
     "paragraph": "<0>Koło Naukowe Programistów i Miłośników Informatyki działa przy Wydziale Mechanicznym Politechniki Krakowskiej. Zrzesza studentów zainteresowanych szeroko rozumianym programowaniem. Organizujemy cotygodniowe zajęcia programowania z <2>zakresu tworzenia aplikacji internetowych, uczenia maszynowego i analizy danych, cyberbezpieczeństwa oraz programowania niskopoziomowego</2>. Zajmujemy się również projektami, które pozwalają uczestnikom na rozwój umiejętności programistycznych.</0>",
     "title": "O NAS"
   },
@@ -243,6 +244,10 @@
       }
     }
   },
+  "Common": {
+    "opensInNewTab": "otwiera się w nowej karcie",
+    "skipToContent": "Przejdź do treści głównej"
+  },
   "Contact": {
     "badge": "Bądźmy w kontakcie",
     "discord": {
@@ -275,7 +280,6 @@
       "copyInvite": "Kopiuj link",
       "description": "Serce naszego koła naukowego. Wpadnij porozmawiać o projektach, zadać pytania starszym studentom i być na bieżąco z życiem sekcji.",
       "joinCta": "Dołącz do serwera Discord",
-      "online": "Online",
       "privacyBadge": "Prywatność chroniona",
       "privacyNote": "Dla ochrony prywatności studentów nie wyświetlamy publicznej listy osób online ani nie ładujemy zewnętrznego widżetu Discord.",
       "serverName": "KNPiMI • PK",
@@ -285,6 +289,7 @@
     "email": {
       "badge": "Zapytania biznesowe",
       "copied": "Skopiowano",
+      "copiedAnnouncement": "Skopiowano adres e-mail do schowka",
       "copy": "Kopiuj adres",
       "description": "Kanał bezpośredni do spraw oficjalnych, propozycji współpracy, patronatów oraz zapytań biznesowych.",
       "title": "Napisz do nas e-mail"
@@ -582,8 +587,241 @@
       }
     }
   },
+  "F16CSimulator": {
+    "architecture": {
+      "badge": "Architektura sygnałów",
+      "step1": {
+        "description": "Przełączniki, enkodery, potencjometry, zegary krokowe, 32-polowa tablica ostrzegawcza i ekrany rozmieszczone w 43 modułach kokpitu.",
+        "title": "Panele fizyczne (DIN / ROT / AIN / OUT)"
+      },
+      "step2": {
+        "description": "Zasilacz DC pod fotelem zasila panele i zegary, a sygnały trafiają przez huby USB HID oraz 5-portowy switch Ethernet (PoKeys57E / PSCockpit) do nosa kadłuba.",
+        "title": "Kontrolery I/O, USB & Switch Ethernet"
+      },
+      "step3": {
+        "description": "Główny PC przetwarza zdarzenia wejściowe, wystawia telemetrię na zegary i diody (Shared Memory / DCS-BIOS) oraz eksportuje obraz na HUD, MFD i pedestal.",
+        "title": "Main Sim PC (Falcon BMS / DCS World)"
+      },
+      "subtitle": "Trójwarstwowy tor sygnałów spinający fizyczne panele konsol z komputerem głównym w nosie kadłuba.",
+      "title": "Od przełącznika w kokpicie do symulatora lotu"
+    },
+    "cta": {
+      "description": "Szukamy osób zainteresowanych elektroniką, mikrokontrolerami, skryptowaniem Lua/C++ oraz lotnictwem. Zajrzyj do dokumentacji na GitHubie i odezwij się na Discordzie KNPiMI.",
+      "title": "Chcesz uruchomić z nami kokpit F-16C na Wydziale Mechanicznym?"
+    },
+    "ejection": {
+      "badge": "ACES II • SEAT BAY",
+      "description": "W podłodze kokpitu zamontowane są aluminiowe szyny fotela ACES II. Dokumentacja obejmuje przygotowanie okablowania wszystkich interfejsów bezpieczeństwa fotela oraz integrację z lampką ostrzegawczą SEAT NOT ARMED na prawej konsoli.",
+      "handleLabel": "PULL TO EJECT // ARM – SAFE",
+      "if1": "Uchwyt katapultowania (Ejection Pull Handle)",
+      "if2": "Dźwignia uzbrojenia fotela (ARM / SAFE)",
+      "if3": "Pierścień tlenu awaryjnego (Emergency O2)",
+      "if4": "Przełącznik regulacji wysokości (UP / DN)",
+      "status": "SEAT NOT MOUNTED",
+      "title": "Stanowisko fotela katapultowego ACES II"
+    },
+    "excalidraw": {
+      "backBtn": "Wróć do poprzedniego schematu",
+      "backShort": "Wstecz",
+      "closeIndex": "Zamknij listę modułów",
+      "collapseShort": "Zwiń",
+      "elementCount_one": "{{count}} elementów",
+      "elementCount_few": "{{count}} elementów",
+      "elementCount_many": "{{count}} elementów",
+      "elementCount_other": "{{count}} elementów",
+      "enterFullscreen": "Powiększ na pełny ekran",
+      "exitFullscreen": "Zamknij pełny ekran",
+      "expandShort": "Pełny ekran",
+      "fitShort": "Dopasuj",
+      "fitView": "Dopasuj do ekranu",
+      "groupModules_one": "Moduły kokpitu ({{count}})",
+      "groupModules_few": "Moduły kokpitu ({{count}})",
+      "groupModules_many": "Moduły kokpitu ({{count}})",
+      "groupModules_other": "Moduły kokpitu ({{count}})",
+      "groupOverview": "Schemat główny",
+      "hint": "Kliknij podlinkowany blok, aby przejść do modułu lub zdjęcia • Przewijaj i przybliżaj natywnie",
+      "loadingCanvas": "Ładowanie natywnego silnika Excalidraw...",
+      "loadingScene": "Wczytywanie schematu z CI Bridge...",
+      "modulesBtn_one": "Moduły ({{count}})",
+      "modulesBtn_few": "Moduły ({{count}})",
+      "modulesBtn_many": "Moduły ({{count}})",
+      "modulesBtn_other": "Moduły ({{count}})",
+      "noModulesFound": "Brak modułów pasujących do wyszukiwania.",
+      "openOnGithub": "Otwórz plik na GitHub",
+      "openRepoDiagrams": "Otwórz schematy na GitHub",
+      "overviewBtn": "Kokpit główny",
+      "sceneLoadError": "Nie udało się wczytać pliku schematu.",
+      "searchPlaceholder": "Szukaj modułu (np. HUD, ICP, TQS, MFD, UHF, ACES II)...",
+      "selectDiagramLabel": "Wybierz schemat Excalidraw",
+      "switching": "Wczytywanie...",
+      "syncedFrom_one": "ŹRÓDŁO CI BRIDGE: {{repo}} ({{count}} schematów Excalidraw)",
+      "syncedFrom_few": "ŹRÓDŁO CI BRIDGE: {{repo}} ({{count}} schematów Excalidraw)",
+      "syncedFrom_many": "ŹRÓDŁO CI BRIDGE: {{repo}} ({{count}} schematów Excalidraw)",
+      "syncedFrom_other": "ŹRÓDŁO CI BRIDGE: {{repo}} ({{count}} schematów Excalidraw)",
+      "syncMissingBadge": "CI BRIDGE // EXCALIDRAW",
+      "syncMissingDesc": "Lokalna kopia schematów Excalidraw nie została jeszcze zsynchronizowana. Uruchom komendę sync lub otwórz oryginalne pliki bezpośrednio na GitHubie.",
+      "tagModule": "MODULE",
+      "tagOverview": "OVERVIEW"
+    },
+    "features": {
+      "badge": "Zakres projektu",
+      "displays": {
+        "badge": "Wyświetlacze & 6-DOF",
+        "description": "Obsługa projektora HUD przez konwerter VGA, dwóch ekranów MFD, panelu konsoli środkowej, zegarów krokowych (OIL, NOZ POS, RPM, FTIT, HYD, EPU) i miniaturowej platformy Stewarta 6-DOF.",
+        "title": "HUD, Ekrany MFD/PFL, Zegary i Platforma 6-DOF"
+      },
+      "hardware": {
+        "badge": "Elektronika & I/O",
+        "description": "Inwentaryzacja przewodów zasilania 230V AC / DC (5V, 12V, 24V), przepustnicy TQS, pedałów steru kierunku oraz płyt PoKeys57E / PSCockpit obsługujących dziesiątki przełączników i diod.",
+        "title": "Magistrale USB HID, Ethernet I/O i Zasilanie"
+      },
+      "simBridge": {
+        "badge": "BMS → DCS",
+        "description": "Kokpit pierwotnie zbudowany pod Falcon BMS Shared Memory przygotowujemy do pracy w DCS World F-16C Viper poprzez DCS-BIOS, Export.lua, MonitorSetup.lua oraz Helios.",
+        "title": "Kompatybilność Falcon BMS i DCS World"
+      },
+      "subtitle": "Łączymy inżynierię elektryczną, okablowanie paneli awioniki oraz warstwę programową łączącą fizyczny kokpit z silnikiem symulacji.",
+      "title": "Co obejmuje dokumentacja i integracja?",
+      "vault": {
+        "badge": "43 schematy",
+        "description": "Każdy z 43 modułów posiada osobny schemat z pojedynczymi blokami interfejsów, przypisanymi zdjęciami referencyjnymi oraz diagramami Mermaid (8 stref) do bezpośredniego łączenia z kontrolerami.",
+        "title": "Interaktywna Mapa Kokpitu (Obsidian + Excalidraw)"
+      }
+    },
+    "hero": {
+      "badge": "Projekt F-16C Simulator",
+      "cardTitle": "f16c-cockpit.signals",
+      "ctaZones": "43 moduły & strefy",
+      "rescueMark": "RESCUE",
+      "scrollDown": "Przewiń do mapy kokpitu",
+      "sigAin": "Wejścia analogowe",
+      "sigAinDetail": "Potencjometry, trymery, osie lotu",
+      "sigBus": "Magistrale & Zasilanie",
+      "sigBusDetail": "USB HID, Ethernet, 230V AC / DC 5–24V",
+      "sigDin": "Wejścia cyfrowe",
+      "sigDinDetail": "Przełączniki, przyciski, haty HOTAS",
+      "sigOut": "Wyjścia & Ekrany",
+      "sigOutDetail": "LED, zegary krokowe, HUD, MFD, PFL",
+      "sigRot": "Obrotowe & Enkodery",
+      "sigRotDetail": "Selektory kanałów, tryby, EHSI",
+      "status": "AF 03-0056 • 43 moduły • Falcon BMS / DCS",
+      "subtitle": "Dokumentacja sprzętowa, schematy okablowania oraz integracja fizycznego kokpitu myśliwca F-16C Block 50/52 (CCIP) na Wydziale Mechanicznym Politechniki Krakowskiej — od inwentaryzacji 43 paneli w vaultcie Obsidian i Excalidraw po telemetrię Falcon BMS i migrację na DCS World.",
+      "ticker1": "AF 03-0056 // CCIP BLOCK 50/52 • WYDZIAŁ MECHANICZNY PK",
+      "ticker2": "43 MODUŁY KOKPITU // 327 FIZYCZNYCH INTERFEJSÓW I/O",
+      "ticker3": "TELEMETRIA // FALCON BMS SHARED MEMORY → DCS-BIOS / EXPORT.LUA",
+      "ticker4": "ACES II SEAT BAY // PLATFORM 6-DOF STEWART // HUD VGA",
+      "titleHighlight": "F-16C Block 50/52",
+      "titlePrefix": "Symulator kokpitu"
+    },
+    "highlights": {
+      "airframe": {
+        "label": "Konfiguracja",
+        "value": "F-16C Block 50/52 (AF 03-0056)"
+      },
+      "modules": {
+        "label": "Zakres sprzętu",
+        "value": "43 moduły w 7 strefach kokpitu"
+      },
+      "sims": {
+        "label": "Oprogramowanie",
+        "value": "Falcon BMS & DCS World (Viper)"
+      }
+    },
+    "milestones": {
+      "m0": {
+        "desc": "230V AC, szyny DC 5–24V, ekrany i inwentaryzacja kontrolerów",
+        "title": "Zasilanie, PC & I/O"
+      },
+      "m1": {
+        "desc": "HOTAS, pedały, HUD, konsola środkowa i podwozie",
+        "title": "Minimum do lotu"
+      },
+      "m2": {
+        "desc": "ELEC/JFS/Avionics, ICP, oba MFD i zegary silnika",
+        "title": "Cold-Start & Nav"
+      },
+      "m3": {
+        "desc": "Uzbrojenie MISC, SNSR PWR, RWR, TWA oraz funkcje bojowe",
+        "title": "Walka & Sensory"
+      },
+      "m4": {
+        "desc": "HUD Ctrl, podświetlenie kabiny, audio i klawisze skrótów",
+        "title": "Wykończenie & Sim"
+      },
+      "m5": {
+        "desc": "Zapasowe radio UHF, TACAN, ręczne trymery i testy BIT",
+        "title": "Zapasowe & BIT"
+      },
+      "m6": {
+        "desc": "Elementy kosmetyczne lub nieaktywne w Block 50/52",
+        "title": "Poza zakresem"
+      }
+    },
+    "repos": {
+      "badge": "Dokumentacja na GitHubie",
+      "docs": {
+        "description": "Dwujęzyczny vault Obsidian z dokumentacją sprzętową, 43 schematami Excalidraw, diagramami Mermaid, zdjęciami referencyjnymi oraz planem kamieni milowych M0–M6."
+      },
+      "openRepo": "Otwórz repozytorium"
+    },
+    "stats": {
+      "interfaces": "Fizycznych interfejsów",
+      "modules": "Moduły kokpitu",
+      "platform": "Platforma Stewarta",
+      "zones": "Stref okablowania"
+    },
+    "tech": {
+      "badge": "Technologie i sprzęt",
+      "docs": {
+        "description": "Dwujęzyczne źródło prawdy (PL/EN) ze schematami okablowania i checklistami.",
+        "title": "Dokumentacja & Inżynieria"
+      },
+      "hardware": {
+        "description": "Fizyczne panele kokpitu Block 50/52, kontrolery i dystrybucja sygnałów.",
+        "title": "Sprzęt & Interfejsy I/O"
+      },
+      "simulation": {
+        "description": "Warstwa integracji wejść/wyjść oraz eksportu ekranów awioniki.",
+        "title": "Symulatory & Telemetria"
+      },
+      "subtitle": "Interdyscyplinarny stos łączący awionikę, elektronikę pomiarową, sieci Ethernet/USB oraz narzędzia Open Source.",
+      "title": "Od fizycznych przełączników po skrypty symulatora"
+    },
+    "video": {
+      "ariaDemo": "Nagranie myśliwca F-16C Fighting Falcon w locie — USAF F-16 Viper Demonstration Team, Oshkosh 2026",
+      "ariaExterior": "Widok zewnętrzny z tankowca KC-135 na myśliwiec F-16C podczas tankowania w locie — 91st ARS",
+      "ariaPilot": "Widok kamery z kokpitu na pilota myśliwca F-16C podczas treningu manewrów BFM — 177th Fighter Wing",
+      "camDemo": "Demo",
+      "cameraSwitcherAria": "Wybór kamery nagrania F-16C",
+      "camExterior": "Zewnątrz",
+      "camPilot": "Pilot",
+      "muteBg": "Wycisz dźwięk wideo",
+      "pause": "Pauza",
+      "pauseBg": "Wstrzymaj wideo w tle",
+      "play": "Odtwórz",
+      "playBg": "Odtwórz wideo w tle",
+      "unmuteBg": "Włącz dźwięk wideo"
+    },
+    "zones": {
+      "badge": "Inwentaryzacja kokpitu",
+      "subtitle": "Każdy panel ma własny schemat Excalidraw z pojedynczymi interfejsami i zdjęciem referencyjnym rzeczywistego sprzętu.",
+      "title": "7 stref fizycznych, 43 moduły okablowania"
+    }
+  },
   "Footer": {
+    "carouselRole": "karuzela",
     "copyright": "© 2025-2026 Koło Naukowe Programistów i Miłośników Informatyki na Politechnice Krakowskiej",
+    "goToSlide": "Przejdź do slajdu {{index}}: {{name}}",
+    "identityLink": "Identyfikacja wizualna",
+    "mapLabel": "Mapa lokalizacji Politechniki Krakowskiej, al. Jana Pawła II 37, Kraków",
+    "mapMarkerLabel": "Otwórz trasę do Politechniki Krakowskiej w mapach (otwiera się w nowej karcie)",
+    "nextSlide": "Następny partner",
+    "partnersCarousel": "Partnerzy koła",
+    "pauseCarousel": "Wstrzymaj pokaz slajdów",
+    "playCarousel": "Wznów pokaz slajdów",
+    "prevSlide": "Poprzedni partner",
+    "slideLabel": "Slajd {{current}} z {{total}}: {{name}}",
+    "slideRole": "slajd",
     "socialTitle": "Znajdziesz nas też na"
   },
   "Header": {
@@ -609,7 +847,8 @@
     "2": "Twórz z nami super projekty!",
     "3": "Zdobądź praktyczne doświadczenie pracy w zespole!",
     "4": "Rozwijaj z nami swoje pasje i umiejętności!",
-    "5": "Dołącz do nas i zacznij działać!"
+    "5": "Dołącz do nas i zacznij działać!",
+    "scrollDown": "Przejdź do harmonogramu"
   },
   "Identity2026": {
     "affiliation": {
@@ -628,7 +867,13 @@
       "paragraph": "Barwy identyfikacji wizualnej oparte są o charakterystyczny gradient przechodzący z inżynieryjnego błękitu w kreatywny fiolet.",
       "title": "Oficjalna Paleta Barw"
     },
-    "copyPath": "Kopiuj ścieżkę do pliku",
+    "copiedAnnouncement": "Skopiowano do schowka",
+    "copiedFile": "Skopiowano plik!",
+    "copiedUrl": "Skopiowano URL!",
+    "copyFile": "Kopiuj plik",
+    "copyFileTitle": "Kopiuj plik SVG do schowka",
+    "copyUrl": "Kopiuj URL",
+    "copyUrlTitle": "Kopiuj link do podglądu pliku",
     "downloadSvg": "Pobierz SVG",
     "heroColors": "Kolorystyka & Kody",
     "heroCta": "Pobierz pliki logo",
@@ -769,6 +1014,7 @@
     "heroJoin": "Dołącz do projektu",
     "heroRepos": "Repozytoria GitHub",
     "heroVisuals": "Podgląd interfejsu",
+    "openVisualPreview": "Powiększ podgląd: {{title}}",
     "otherProjects": "Poznaj też inne projekty",
     "repos": {
       "badge": "Kod źródłowy",
@@ -824,6 +1070,7 @@
       "addTitle": "Dodaj do kalendarza",
       "close": "Zamknij",
       "copied": "Skopiowano",
+      "copiedAnnouncement": "Skopiowano adres kalendarza do schowka",
       "copy": "Kopiuj",
       "copyFeedLabel": "Lub skopiuj adres iCal (.ics) do wklejenia ręcznie (np. Proton Calendar, Nextcloud):",
       "rememberChoice": "Zapamiętaj mój wybór na tym urządzeniu",
@@ -831,6 +1078,7 @@
       "subscribeTitle": "Subskrybuj kalendarz spotkań"
     },
     "joinEvent": "Wbijam!!",
+    "loading": "Ładowanie harmonogramu spotkań...",
     "notFound": {
       "paragraph": "Nie mamy zaplanowanych żadnych spotkań, możliwe że w kolejnych dniach to się zmieni.",
       "title": "O kurcze!!"

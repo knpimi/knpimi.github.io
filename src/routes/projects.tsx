@@ -75,7 +75,7 @@ function Projects() {
             </p>
           </div>
 
-          {/* Balanced Grid for 5 Projects */}
+          {/* Balanced Grid for Projects */}
           <div className="grid gap-6 md:grid-cols-2 md:auto-rows-fr lg:grid-cols-6">
             {projects.map((project, index) => {
               const Icon = project.icon;

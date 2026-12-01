@@ -23,3 +23,7 @@ dist-ssr
 *.sln
 *.sw?
 node_modules/
+
+# Generated F-16C Excalidraw build artifacts & CI checkout
+public/f16-excalidraw/
+.f16c-sim-docs/
