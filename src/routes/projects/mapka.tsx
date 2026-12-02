@@ -25,10 +25,10 @@ import {
 import { Badge } from '@/components/ui/badge.tsx';
 import { Card, CardContent } from '@/components/ui/card.tsx';
 
-export const Route = createFileRoute('/projects/pkwmmap')({
-  component: PkwmMap,
+export const Route = createFileRoute('/projects/mapka')({
+  component: Mapka,
   staticData: {
-    titleData: extractTranslation('PKWMmap.navbarTitle', 'PKWMmap'),
+    titleData: extractTranslation('Mapka.navbarTitle', 'maPKa'),
     hideInNav: false,
     order: 4,
   },
@@ -45,114 +45,114 @@ const CAMPUS_BUILDINGS = [
   { code: 'K', floors: 3, key: 'k', fallback: 'Instytuty • 3 piętra' },
 ];
 
-function PkwmMap() {
+function Mapka() {
   const { t } = useTranslation();
 
   const data: ProjectPageData = {
-    projectPath: 'pkwmmap',
-    badge: t('PKWMmap.hero.badge', 'Projekt PKWMmap'),
-    status: t('PKWMmap.hero.status', 'KMP • Go • 25 planów pięter'),
-    titlePrefix: t('PKWMmap.hero.titlePrefix', 'Nawigacja wewnątrz'),
-    titleHighlight: t('PKWMmap.hero.titleHighlight', 'Kampusu PK w Czyżynach'),
+    projectPath: 'mapka',
+    badge: t('Mapka.hero.badge', 'Projekt maPKa'),
+    status: t('Mapka.hero.status', 'KMP • Go • 25 planów pięter'),
+    titlePrefix: t('Mapka.hero.titlePrefix', 'Nawigacja wewnątrz'),
+    titleHighlight: t('Mapka.hero.titleHighlight', 'Kampusu PK w Czyżynach'),
     subtitle: t(
-      'PKWMmap.hero.subtitle',
+      'Mapka.hero.subtitle',
       'Interaktywny system nawigacji wewnątrzbudynkowej i kampusowej dla Kampusu PK w Czyżynach. Wykorzystuje sieć nadajników BLE iNode, wieloplatformową aplikację mobilną w Kotlin Multiplatform (Android & iOS) oraz wydajny backend w języku Go.'
     ),
     highlights: [
       {
         id: 'coverage',
-        label: t('PKWMmap.highlights.coverage.label', 'Zasięg mapy'),
+        label: t('Mapka.highlights.coverage.label', 'Zasięg mapy'),
         value: t(
-          'PKWMmap.highlights.coverage.value',
+          'Mapka.highlights.coverage.value',
           '8 budynków (A–K), 25 planów pięter'
         ),
       },
       {
         id: 'positioning',
-        label: t('PKWMmap.highlights.positioning.label', 'Pozycjonowanie'),
+        label: t('Mapka.highlights.positioning.label', 'Pozycjonowanie'),
         value: t(
-          'PKWMmap.highlights.positioning.value',
+          'Mapka.highlights.positioning.value',
           'Beacony iNode BLE (RSSI)'
         ),
       },
       {
         id: 'stack',
-        label: t('PKWMmap.highlights.stack.label', 'Technologia'),
-        value: t('PKWMmap.highlights.stack.value', 'Kotlin Multiplatform + Go'),
+        label: t('Mapka.highlights.stack.label', 'Technologia'),
+        value: t('Mapka.highlights.stack.value', 'Kotlin Multiplatform + Go'),
       },
     ],
-    featuresBadge: t('PKWMmap.features.badge', 'Możliwości nawigacji'),
-    featuresTitle: t('PKWMmap.features.title', 'Jak pomaga PKWMmap?'),
+    featuresBadge: t('Mapka.features.badge', 'Możliwości nawigacji'),
+    featuresTitle: t('Mapka.features.title', 'Jak pomaga maPKa?'),
     featuresSubtitle: t(
-      'PKWMmap.features.subtitle',
+      'Mapka.features.subtitle',
       'Od wyznaczania aktualnej pozycji w budynku po prowadzenie do konkretnej sali, dziekanatu czy konsultacji prowadzącego.'
     ),
     features: [
       {
         id: 'ble',
         icon: RiBluetoothLine,
-        badge: t('PKWMmap.features.ble.badge', 'iNode BLE'),
+        badge: t('Mapka.features.ble.badge', 'iNode BLE'),
         title: t(
-          'PKWMmap.features.ble.title',
+          'Mapka.features.ble.title',
           'Lokalizacja Wewnątrzbudynkowa BLE'
         ),
         description: t(
-          'PKWMmap.features.ble.description',
+          'Mapka.features.ble.description',
           'Aplikacja skanuje pobliskie nadajniki Bluetooth Low Energy iNode (ID/MAC, RSSI) i wyznacza współrzędne użytkownika (x, y) w czasie rzeczywistym.'
         ),
       },
       {
         id: 'routing',
         icon: RiRouteLine,
-        badge: t('PKWMmap.features.routing.badge', 'Graf tras'),
+        badge: t('Mapka.features.routing.badge', 'Graf tras'),
         title: t(
-          'PKWMmap.features.routing.title',
+          'Mapka.features.routing.title',
           'Nawigacja Między Piętrami i Budynkami'
         ),
         description: t(
-          'PKWMmap.features.routing.description',
+          'Mapka.features.routing.description',
           'Backend przechowuje graf korytarzy, klatek schodowych, wind, łączników na 1. piętrze i przejść zewnętrznych, wyznaczając najkrótszą ścieżkę dla budynków A, B, C, D, E, G, J i K.'
         ),
       },
       {
         id: 'search',
         icon: RiSearchLine,
-        badge: t('PKWMmap.features.search.badge', 'Baza sal'),
+        badge: t('Mapka.features.search.badge', 'Baza sal'),
         title: t(
-          'PKWMmap.features.search.title',
+          'Mapka.features.search.title',
           'Wyszukiwarka Sal, Biur i Harmonogramów'
         ),
         description: t(
-          'PKWMmap.features.search.description',
+          'Mapka.features.search.description',
           'Podgląd szczegółów pomieszczeń: typ sali zajęciowej, osoby urzędujące w pokoju, godziny otwarcia jednostek oraz rozkłady zajęć i konsultacji.'
         ),
       },
       {
         id: 'accessibility',
         icon: RiVolumeUpLine,
-        badge: t('PKWMmap.features.accessibility.badge', 'Dostępność'),
+        badge: t('Mapka.features.accessibility.badge', 'Dostępność'),
         title: t(
-          'PKWMmap.features.accessibility.title',
+          'Mapka.features.accessibility.title',
           'Wsparcie Nawigacji Głosowej (TTS)'
         ),
         description: t(
-          'PKWMmap.features.accessibility.description',
+          'Mapka.features.accessibility.description',
           'Projekt zakłada natywne komunikaty głosowe Text-to-Speech na Androidzie i iOS, ułatwiające poruszanie się po kampusie osobom z problemami wzroku.'
         ),
       },
     ],
-    techBadge: t('PKWMmap.tech.badge', 'Technologie'),
-    techTitle: t('PKWMmap.tech.title', 'Architektura KMP, Compose i Go'),
+    techBadge: t('Mapka.tech.badge', 'Technologie'),
+    techTitle: t('Mapka.tech.title', 'Architektura KMP, Compose i Go'),
     techSubtitle: t(
-      'PKWMmap.tech.subtitle',
+      'Mapka.tech.subtitle',
       'Współdzielona logika biznesowa i UI dla obu platform mobilnych połączona z lekkim serwerem grafowym w Go.'
     ),
     techGroups: [
       {
         id: 'mobile',
-        title: t('PKWMmap.tech.mobile.title', 'Frontend Mobilny (KMP)'),
+        title: t('Mapka.tech.mobile.title', 'Frontend Mobilny (KMP)'),
         description: t(
-          'PKWMmap.tech.mobile.description',
+          'Mapka.tech.mobile.description',
           'Współdzielony interfejs oraz natywne moduły Bluetooth i TTS.'
         ),
         items: [
@@ -165,18 +165,18 @@ function PkwmMap() {
       },
       {
         id: 'backend',
-        title: t('PKWMmap.tech.backend.title', 'Backend & Algorytmy'),
+        title: t('Mapka.tech.backend.title', 'Backend & Algorytmy'),
         description: t(
-          'PKWMmap.tech.backend.description',
+          'Mapka.tech.backend.description',
           'REST API, baza beaconów, plany pięter i wyznaczanie tras.'
         ),
         items: ['Go (Golang)', 'REST API', 'Routing Graph', 'Docker'],
       },
       {
         id: 'hardware',
-        title: t('PKWMmap.tech.hardware.title', 'Infrastruktura & Mapy'),
+        title: t('Mapka.tech.hardware.title', 'Infrastruktura & Mapy'),
         description: t(
-          'PKWMmap.tech.hardware.description',
+          'Mapka.tech.hardware.description',
           'Fizyczna sieć nadajników oraz 25 schematów pięter kampusu Czyżyny.'
         ),
         items: [
@@ -187,25 +187,22 @@ function PkwmMap() {
         ],
       },
     ],
-    architectureBadge: t('PKWMmap.architecture.badge', 'Jak to działa'),
+    architectureBadge: t('Mapka.architecture.badge', 'Jak to działa'),
     architectureTitle: t(
-      'PKWMmap.architecture.title',
+      'Mapka.architecture.title',
       'Od sygnału radiowego BLE do trasy na planie piętra'
     ),
     architectureSubtitle: t(
-      'PKWMmap.architecture.subtitle',
+      'Mapka.architecture.subtitle',
       'Architektura thin-client przenosi obliczenia tras i dane kampusowe na serwer, zapewniając płynne działanie na smartfonach.'
     ),
     architectureSteps: [
       {
         step: '01',
         icon: RiSmartphoneLine,
-        title: t(
-          'PKWMmap.architecture.step1.title',
-          'Skanowanie beaconów iNode'
-        ),
+        title: t('Mapka.architecture.step1.title', 'Skanowanie beaconów iNode'),
         description: t(
-          'PKWMmap.architecture.step1.description',
+          'Mapka.architecture.step1.description',
           'Moduły natywne Android/iOS odbierają pakiety BLE i na podstawie siły sygnału RSSI wyznaczają pozycję (x, y) na aktualnym piętrze.'
         ),
       },
@@ -213,11 +210,11 @@ function PkwmMap() {
         step: '02',
         icon: RiServerLine,
         title: t(
-          'PKWMmap.architecture.step2.title',
+          'Mapka.architecture.step2.title',
           'Wyznaczenie trasy w Go API'
         ),
         description: t(
-          'PKWMmap.architecture.step2.description',
+          'Mapka.architecture.step2.description',
           'Klient Ktor odpytuje backend (GET /route), który oblicza najkrótszą drogę przez korytarze, windy, schody i łączniki międzybudynkowe.'
         ),
       },
@@ -225,11 +222,11 @@ function PkwmMap() {
         step: '03',
         icon: RiBuilding2Line,
         title: t(
-          'PKWMmap.architecture.step3.title',
+          'Mapka.architecture.step3.title',
           'Prowadzenie po 25 planach pięter'
         ),
         description: t(
-          'PKWMmap.architecture.step3.description',
+          'Mapka.architecture.step3.description',
           'Compose Multiplatform rysuje ścieżkę bezpośrednio na wyciętych schematach budynków A, B, C, D, E, G, J i K.'
         ),
       },
@@ -238,20 +235,20 @@ function PkwmMap() {
       {
         name: 'PKWMmap',
         description: t(
-          'PKWMmap.repos.main.description',
+          'Mapka.repos.main.description',
           'Monorepo zawierające aplikację Kotlin Multiplatform, backend w Go, 25 planów pięter budynków WM PK oraz pełną specyfikację REST API.'
         ),
-        url: 'https://github.com/grupadotnet/PKWMmap',
+        url: 'https://github.com/knpimi/PKWMmap',
         language: 'KMP / Go',
       },
     ],
     ctaTitle: t(
-      'PKWMmap.cta.title',
+      'Mapka.cta.title',
       'Chcesz współtworzyć mapę Kampusu PK w Czyżynach?'
     ),
     ctaDescription: t(
-      'PKWMmap.cta.description',
-      'Zajrzyj do repozytorium PKWMmap na GitHubie — rozwijamy aplikację w Kotlin Multiplatform, backend w Go oraz mapowanie kolejnych sal i beaconów.'
+      'Mapka.cta.description',
+      'Zajrzyj do repozytorium projektu maPKa na GitHubie — rozwijamy aplikację w Kotlin Multiplatform, backend w Go oraz mapowanie kolejnych sal i beaconów.'
     ),
   };
 
@@ -262,13 +259,13 @@ function PkwmMap() {
         className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400"
       />
       <span className="font-semibold text-foreground">
-        {t('PKWMmap.hero.routeStart', 'Budynek A')}
+        {t('Mapka.hero.routeStart', 'Budynek A')}
       </span>
       <RiArrowRightLine aria-hidden="true" className="h-3.5 w-3.5" />
-      <span>{t('PKWMmap.hero.routeConnector', 'Łącznik 1P')}</span>
+      <span>{t('Mapka.hero.routeConnector', 'Łącznik 1P')}</span>
       <RiArrowRightLine aria-hidden="true" className="h-3.5 w-3.5" />
       <span className="font-semibold text-blue-600 dark:text-blue-400">
-        {t('PKWMmap.hero.routeEnd', 'Sala G121')}
+        {t('Mapka.hero.routeEnd', 'Sala G121')}
       </span>
     </div>
   );
@@ -291,18 +288,18 @@ function PkwmMap() {
                   aria-hidden="true"
                   className="mr-1.5 h-3.5 w-3.5"
                 />
-                {t('PKWMmap.atlas.badge', 'Mapa kampusu Czyżyny')}
+                {t('Mapka.atlas.badge', 'Mapa kampusu Czyżyny')}
               </Badge>
               <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
                 {t(
-                  'PKWMmap.atlas.title',
+                  'Mapka.atlas.title',
                   '8 budynków, 25 odwzorowanych kondygnacji'
                 )}
               </h2>
             </div>
             <p className="max-w-md text-sm text-muted-foreground">
               {t(
-                'PKWMmap.atlas.subtitle',
+                'Mapka.atlas.subtitle',
                 'Każdy budynek WM PK ma własne plany pięter spięte wspólnym grafem przejść wewnętrznych i zewnętrznych.'
               )}
             </p>
@@ -322,10 +319,10 @@ function PkwmMap() {
                     {b.floors}{' '}
                     {t(
                       b.floors === 1
-                        ? 'PKWMmap.atlas.floorSingular'
+                        ? 'Mapka.atlas.floorSingular'
                         : b.floors >= 5
-                          ? 'PKWMmap.atlas.floorPluralGenitive'
-                          : 'PKWMmap.atlas.floorPlural',
+                          ? 'Mapka.atlas.floorPluralGenitive'
+                          : 'Mapka.atlas.floorPlural',
                       b.floors === 1
                         ? 'plan'
                         : b.floors >= 5
@@ -334,7 +331,7 @@ function PkwmMap() {
                     )}
                   </p>
                   <p className="text-[11px] leading-snug text-muted-foreground">
-                    {t(`PKWMmap.atlas.b_${b.key}`, b.fallback)}
+                    {t(`Mapka.atlas.b_${b.key}`, b.fallback)}
                   </p>
                 </CardContent>
               </Card>

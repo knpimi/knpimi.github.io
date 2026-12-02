@@ -340,7 +340,7 @@ function useCodeWarehouseData(): ProjectPageData {
           'CodeWarehouse.repos.frontend.description',
           'Webowy panel administracyjny w React + TypeScript + Vite z tabelą danych, filtrowaniem i edycją w szufladzie bocznej.'
         ),
-        url: 'https://github.com/grupadotnet/code-warehouse-frontend',
+        url: 'https://github.com/knpimi/code-warehouse-frontend',
         language: 'TypeScript',
       },
       {
@@ -349,7 +349,7 @@ function useCodeWarehouseData(): ProjectPageData {
           'CodeWarehouse.repos.backend.description',
           'REST API w Java 17 i Spring Boot 3 z JWT, obsługą MySQL/H2, Swaggerem oraz Docker Compose.'
         ),
-        url: 'https://github.com/grupadotnet/code-warehouse-backend',
+        url: 'https://github.com/knpimi/code-warehouse-backend',
         language: 'Java',
       },
       {
@@ -358,7 +358,7 @@ function useCodeWarehouseData(): ProjectPageData {
           'CodeWarehouse.repos.mobile.description',
           'Aplikacja na Androida w Kotlinie i Jetpack Compose (Clean Architecture, MVVM, Hilt) do skanowania kodów kreskowych.'
         ),
-        url: 'https://github.com/grupadotnet/code-warehouse-mobile',
+        url: 'https://github.com/knpimi/code-warehouse-mobile',
         language: 'Kotlin',
       },
     ],

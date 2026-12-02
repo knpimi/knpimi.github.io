@@ -44,7 +44,7 @@ function EAkademik() {
     titleHighlight: t('EAkademik.hero.titleHighlight', 'domów studenckich'),
     subtitle: t(
       'EAkademik.hero.subtitle',
-      'System digitalizujący codzienną pracę akademików i ułatwiający życie mieszkańcom — od obsługi zgłoszeń oraz spraw administracyjnych po wieloplatformową aplikację mobilną tworzoną w React Native i Expo.'
+      'System digitalizujący codzienną pracę domów studenckich i ułatwiający życie mieszkańcom — od obsługi zgłoszeń oraz spraw administracyjnych po wieloplatformową aplikację mobilną tworzoną w React Native i Expo.'
     ),
     highlights: [
       {
@@ -115,7 +115,7 @@ function EAkademik() {
         ),
         description: t(
           'EAkademik.features.reservations.description',
-          'Uporządkowanie dostępu do wspólnych pomieszczeń, ogłoszeń rady mieszkańców oraz informacji organizacyjnych akademika.'
+          'Uporządkowanie dostępu do wspólnych pomieszczeń, ogłoszeń rady mieszkańców oraz informacji organizacyjnych domu studenckiego.'
         ),
       },
       {
@@ -195,7 +195,7 @@ function EAkademik() {
         ),
         description: t(
           'EAkademik.architecture.step1.description',
-          'Pierwotna koncepcja systemu digitalizującego pracę akademików powstała w kole jako aplikacja w C# i backend/frontend.'
+          'Pierwotna koncepcja systemu digitalizującego pracę domów studenckich powstała w kole jako aplikacja w C# i backend/frontend.'
         ),
       },
       {
@@ -224,22 +224,22 @@ function EAkademik() {
           'EAkademik.repos.current.description',
           'Aktualne monorepo projektu łączące backend w Javie oraz aplikację mobilną w React Native / Expo.'
         ),
-        url: 'https://github.com/grupadotnet/e-akademik',
+        url: 'https://github.com/knpimi/e-akademik',
         language: 'Java / Expo',
       },
       {
         name: 'eAkademik',
         description: t(
           'EAkademik.repos.legacy.description',
-          'Pierwsza wersja systemu digitalizującego pracę akademików przygotowana w C#.'
+          'Pierwsza wersja systemu digitalizującego pracę domów studenckich przygotowana w C#.'
         ),
-        url: 'https://github.com/grupadotnet/eAkademik',
+        url: 'https://github.com/knpimi/eAkademik',
         language: 'C#',
       },
     ],
     ctaTitle: t(
       'EAkademik.cta.title',
-      'Mieszkasz w akademiku i masz pomysł na nową funkcję?'
+      'Mieszkasz w domu studenckim i masz pomysł na nową funkcję?'
     ),
     ctaDescription: t(
       'EAkademik.cta.description',
@@ -263,7 +263,7 @@ function EAkademik() {
             {t('EAkademik.hero.v1Label', 'Wersja 1.0 • Prototyp')}
           </p>
           <p className="mt-1 font-semibold text-foreground">
-            grupadotnet/eAkademik (C#)
+            knpimi/eAkademik (C#)
           </p>
         </div>
 
@@ -276,7 +276,7 @@ function EAkademik() {
             {t('EAkademik.hero.v2Label', 'Wersja 2.0 • Aktualna')}
           </p>
           <p className="mt-1 font-semibold text-foreground">
-            grupadotnet/e-akademik
+            knpimi/e-akademik
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             <Badge variant="secondary" className="font-mono text-[10px]">

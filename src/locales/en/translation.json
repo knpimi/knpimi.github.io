@@ -657,12 +657,7 @@
       "title": ""
     }
   },
-  "NotFound": {
-    "paragraph": "",
-    "returnButton": "",
-    "title": ""
-  },
-  "PKWMmap": {
+  "Mapka": {
     "architecture": {
       "badge": "",
       "step1": {
@@ -762,6 +757,11 @@
       "subtitle": "",
       "title": ""
     }
+  },
+  "NotFound": {
+    "paragraph": "",
+    "returnButton": "",
+    "title": ""
   },
   "ProjectPage": {
     "allProjects": "",

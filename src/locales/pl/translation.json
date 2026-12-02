@@ -19,7 +19,7 @@
         "description": "Dashboard webowy rysuje wykresy zmian parametrów i pozwala kontrolować konfigurację komputera akwarystycznego.",
         "title": "Wizualizacja (React)"
       },
-      "subtitle": "Trzy współpracujące warstwy rozdzielone na dedykowane repozytoria w organizacji grupadotnet.",
+      "subtitle": "Trzy współpracujące warstwy rozdzielone na dedykowane repozytoria w organizacji knpimi.",
       "title": "Od czujnika w akwarium do wykresu w przeglądarce"
     },
     "cta": {
@@ -486,7 +486,7 @@
     "architecture": {
       "badge": "Ewolucja projektu",
       "step1": {
-        "description": "Pierwotna koncepcja systemu digitalizującego pracę akademików powstała w kole jako aplikacja w C# i backend/frontend.",
+        "description": "Pierwotna koncepcja systemu digitalizującego pracę domów studenckich powstała w kole jako aplikacja w C# i backend/frontend.",
         "title": "Pierwsza wersja (eAkademik C#)"
       },
       "step2": {
@@ -502,7 +502,7 @@
     },
     "cta": {
       "description": "Dołącz do zespołu e-Akademika w KNPiMI — rozwijamy zarówno warstwę mobilną w React Native/Expo, jak i backend API.",
-      "title": "Mieszkasz w akademiku i masz pomysł na nową funkcję?"
+      "title": "Mieszkasz w domu studenckim i masz pomysł na nową funkcję?"
     },
     "features": {
       "badge": "Obszary systemu",
@@ -523,7 +523,7 @@
       },
       "reservations": {
         "badge": "Zasoby wspólne",
-        "description": "Uporządkowanie dostępu do wspólnych pomieszczeń, ogłoszeń rady mieszkańców oraz informacji organizacyjnych akademika.",
+        "description": "Uporządkowanie dostępu do wspólnych pomieszczeń, ogłoszeń rady mieszkańców oraz informacji organizacyjnych domu studenckiego.",
         "title": "Organizacja Przestrzeni i Harmonogramów"
       },
       "subtitle": "Zastępujemy papierowe obiegi i rozproszone komunikaty jednym narzędziem dostępnym w kieszeni każdego studenta.",
@@ -533,7 +533,7 @@
       "badge": "Projekt e-Akademik",
       "evolutionHeader": "e-akademik // v1 → v2",
       "status": "Expo Mobile • Java Backend",
-      "subtitle": "System digitalizujący codzienną pracę akademików i ułatwiający życie mieszkańcom — od obsługi zgłoszeń oraz spraw administracyjnych po wieloplatformową aplikację mobilną tworzoną w React Native i Expo.",
+      "subtitle": "System digitalizujący codzienną pracę domów studenckich i ułatwiający życie mieszkańcom — od obsługi zgłoszeń oraz spraw administracyjnych po wieloplatformową aplikację mobilną tworzoną w React Native i Expo.",
       "titleHighlight": "domów studenckich",
       "titlePrefix": "Cyfrowa obsługa",
       "v1Label": "Wersja 1.0 • Prototyp",
@@ -559,7 +559,7 @@
         "description": "Aktualne monorepo projektu łączące backend w Javie oraz aplikację mobilną w React Native / Expo."
       },
       "legacy": {
-        "description": "Pierwsza wersja systemu digitalizującego pracę akademików przygotowana w C#."
+        "description": "Pierwsza wersja systemu digitalizującego pracę domów studenckich przygotowana w C#."
       },
       "subtitle": "Porównaj historyczną pierwszą edycję systemu z aktualnym repozytorium rozwijanym przez obecny zespół.",
       "title": "Od prototypu C# do monorepo Java + Expo"
@@ -700,12 +700,7 @@
       "title": "Kroje Pisma & Hierarchia"
     }
   },
-  "NotFound": {
-    "paragraph": "O nie!! Tej strony jeszcze nie zrobiliśmy, i najprawdoppodobniej nie zrobimy XD",
-    "returnButton": "Powróć do Głównej",
-    "title": "Ajć! Coś poszło nie tak!"
-  },
-  "PKWMmap": {
+  "Mapka": {
     "architecture": {
       "badge": "Jak to działa",
       "step1": {
@@ -732,7 +727,7 @@
       "title": "8 budynków, 25 odwzorowanych kondygnacji"
     },
     "cta": {
-      "description": "Zajrzyj do repozytorium PKWMmap na GitHubie — rozwijamy aplikację w Kotlin Multiplatform, backend w Go oraz mapowanie kolejnych sal i beaconów.",
+      "description": "Zajrzyj do repozytorium projektu maPKa na GitHubie — rozwijamy aplikację w Kotlin Multiplatform, backend w Go oraz mapowanie kolejnych sal i beaconów.",
       "title": "Chcesz współtworzyć mapę Kampusu PK w Czyżynach?"
     },
     "features": {
@@ -758,10 +753,10 @@
         "title": "Wyszukiwarka Sal, Biur i Harmonogramów"
       },
       "subtitle": "Od wyznaczania aktualnej pozycji w budynku po prowadzenie do konkretnej sali, dziekanatu czy konsultacji prowadzącego.",
-      "title": "Jak pomaga PKWMmap?"
+      "title": "Jak pomaga maPKa?"
     },
     "hero": {
-      "badge": "Projekt PKWMmap",
+      "badge": "Projekt maPKa",
       "routeConnector": "Łącznik 1P",
       "routeEnd": "Sala G121",
       "routeStart": "Budynek A",
@@ -806,6 +801,11 @@
       "subtitle": "Współdzielona logika biznesowa i UI dla obu platform mobilnych połączona z lekkim serwerem grafowym w Go.",
       "title": "Architektura KMP, Compose i Go"
     }
+  },
+  "NotFound": {
+    "paragraph": "O nie!! Tej strony jeszcze nie zrobiliśmy, i najprawdoppodobniej nie zrobimy XD",
+    "returnButton": "Powróć do Głównej",
+    "title": "Ajć! Coś poszło nie tak!"
   },
   "ProjectPage": {
     "allProjects": "Wszystkie",

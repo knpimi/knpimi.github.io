@@ -187,7 +187,7 @@ function useAquaSharpData(): ProjectPageData {
     ),
     architectureSubtitle: t(
       'AquaSharp.architecture.subtitle',
-      'Trzy współpracujące warstwy rozdzielone na dedykowane repozytoria w organizacji grupadotnet.'
+      'Trzy współpracujące warstwy rozdzielone na dedykowane repozytoria w organizacji knpimi.'
     ),
     architectureSteps: [
       {
@@ -231,7 +231,7 @@ function useAquaSharpData(): ProjectPageData {
           'AquaSharp.repos.core.description',
           'Główne repozytorium projektu z konfiguracją Docker Compose (baza danych, Eclipse Mosquitto, backend).'
         ),
-        url: 'https://github.com/grupadotnet/Aqua-Sharp',
+        url: 'https://github.com/knpimi/Aqua-Sharp',
         language: 'Docker',
       },
       {
@@ -240,7 +240,7 @@ function useAquaSharpData(): ProjectPageData {
           'AquaSharp.repos.backend.description',
           'Serwer API w C# / .NET wraz z modelami domenowymi i testami jednostkowymi kontrolerów oraz serwisów.'
         ),
-        url: 'https://github.com/grupadotnet/Aqua-Sharp-Backend',
+        url: 'https://github.com/knpimi/Aqua-Sharp-Backend',
         language: 'C#',
       },
       {
@@ -249,7 +249,7 @@ function useAquaSharpData(): ProjectPageData {
           'AquaSharp.repos.frontend.description',
           'Aplikacja webowa w React + TypeScript + Vite z wykresami Chart.js i komunikacją SignalR.'
         ),
-        url: 'https://github.com/grupadotnet/Aqua-Sharp-Frontend',
+        url: 'https://github.com/knpimi/Aqua-Sharp-Frontend',
         language: 'TypeScript',
       },
       {
@@ -258,7 +258,7 @@ function useAquaSharpData(): ProjectPageData {
           'AquaSharp.repos.embedded.description',
           'Oprogramowanie wbudowane dla mikrokontrolera (Arduino/C++) obsługujące m.in. czujnik TDS.'
         ),
-        url: 'https://github.com/grupadotnet/Aqua-Sharp-Embedded',
+        url: 'https://github.com/knpimi/Aqua-Sharp-Embedded',
         language: 'C++',
       },
     ],
