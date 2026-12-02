@@ -20,7 +20,7 @@ import { Route as Identity2026RouteImport } from './routes/identity/2026'
 import { Route as ProjectsAquasharpRouteImport } from './routes/projects/aquasharp'
 import { Route as ProjectsCodewarehouseRouteImport } from './routes/projects/codewarehouse'
 import { Route as ProjectsEAkademikRouteImport } from './routes/projects/e-akademik'
-import { Route as ProjectsPkwmmapRouteImport } from './routes/projects/pkwmmap'
+import { Route as ProjectsMapkaRouteImport } from './routes/projects/mapka'
 import { Route as ProjectsVetlinkRouteImport } from './routes/projects/vetlink'
 import { Route as SectionsCybersecRouteImport } from './routes/sections/cybersec'
 import { Route as SectionsDataChar38aiRouteImport } from './routes/sections/data&ai'
@@ -81,9 +81,9 @@ const ProjectsEAkademikRoute = ProjectsEAkademikRouteImport.update({
   path: '/e-akademik',
   getParentRoute: () => ProjectsRoute,
 } as any)
-const ProjectsPkwmmapRoute = ProjectsPkwmmapRouteImport.update({
-  id: '/pkwmmap',
-  path: '/pkwmmap',
+const ProjectsMapkaRoute = ProjectsMapkaRouteImport.update({
+  id: '/mapka',
+  path: '/mapka',
   getParentRoute: () => ProjectsRoute,
 } as any)
 const ProjectsVetlinkRoute = ProjectsVetlinkRouteImport.update({
@@ -119,7 +119,7 @@ export interface FileRoutesByFullPath {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
-  '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
+  '/projects/mapka': typeof ProjectsMapkaRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
   '/sections/data&ai': typeof SectionsDataChar38aiRoute
@@ -137,7 +137,7 @@ export interface FileRoutesByTo {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
-  '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
+  '/projects/mapka': typeof ProjectsMapkaRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
   '/sections/data&ai': typeof SectionsDataChar38aiRoute
@@ -156,7 +156,7 @@ export interface FileRoutesById {
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
-  '/projects/pkwmmap': typeof ProjectsPkwmmapRoute
+  '/projects/mapka': typeof ProjectsMapkaRoute
   '/projects/vetlink': typeof ProjectsVetlinkRoute
   '/sections/cybersec': typeof SectionsCybersecRoute
   '/sections/data&ai': typeof SectionsDataChar38aiRoute
@@ -176,7 +176,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
-    | '/projects/pkwmmap'
+    | '/projects/mapka'
     | '/projects/vetlink'
     | '/sections/cybersec'
     | '/sections/data&ai'
@@ -194,7 +194,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
-    | '/projects/pkwmmap'
+    | '/projects/mapka'
     | '/projects/vetlink'
     | '/sections/cybersec'
     | '/sections/data&ai'
@@ -212,7 +212,7 @@ export interface FileRouteTypes {
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
-    | '/projects/pkwmmap'
+    | '/projects/mapka'
     | '/projects/vetlink'
     | '/sections/cybersec'
     | '/sections/data&ai'
@@ -308,11 +308,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsEAkademikRouteImport
       parentRoute: typeof ProjectsRoute
     }
-    '/projects/pkwmmap': {
-      id: '/projects/pkwmmap'
-      path: '/pkwmmap'
-      fullPath: '/projects/pkwmmap'
-      preLoaderRoute: typeof ProjectsPkwmmapRouteImport
+    '/projects/mapka': {
+      id: '/projects/mapka'
+      path: '/mapka'
+      fullPath: '/projects/mapka'
+      preLoaderRoute: typeof ProjectsMapkaRouteImport
       parentRoute: typeof ProjectsRoute
     }
     '/projects/vetlink': {
@@ -362,7 +362,7 @@ interface ProjectsRouteChildren {
   ProjectsAquasharpRoute: typeof ProjectsAquasharpRoute
   ProjectsCodewarehouseRoute: typeof ProjectsCodewarehouseRoute
   ProjectsEAkademikRoute: typeof ProjectsEAkademikRoute
-  ProjectsPkwmmapRoute: typeof ProjectsPkwmmapRoute
+  ProjectsMapkaRoute: typeof ProjectsMapkaRoute
   ProjectsVetlinkRoute: typeof ProjectsVetlinkRoute
 }
 
@@ -370,7 +370,7 @@ const ProjectsRouteChildren: ProjectsRouteChildren = {
   ProjectsAquasharpRoute: ProjectsAquasharpRoute,
   ProjectsCodewarehouseRoute: ProjectsCodewarehouseRoute,
   ProjectsEAkademikRoute: ProjectsEAkademikRoute,
-  ProjectsPkwmmapRoute: ProjectsPkwmmapRoute,
+  ProjectsMapkaRoute: ProjectsMapkaRoute,
   ProjectsVetlinkRoute: ProjectsVetlinkRoute,
 }
 

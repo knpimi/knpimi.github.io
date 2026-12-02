@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
       host: true,
       allowedHosts: [
         ...secretHosts, // Injects the hidden URLs from .env
-        'grupadotnet.github.io',
+        'knpimi.github.io',
       ],
     },
     resolve: {

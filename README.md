@@ -1,4 +1,4 @@
-# KNPiMI — Website (`grupadotnet.github.io`)
+# KNPiMI — Website (`knpimi.github.io`)
 
 Official website for **Koło Naukowe Programistów i Miłośników Informatyki (KNPiMI)** at the Faculty of Mechanical Engineering, Cracow University of Technology (_Wydział Mechaniczny Politechniki Krakowskiej_).
 

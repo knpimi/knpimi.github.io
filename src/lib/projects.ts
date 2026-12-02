@@ -85,15 +85,12 @@ export const projects: Project[] = [
   },
   {
     // i18next-instrument-ignore-next-line
-    title: 'PKWMmap',
-    path: 'pkwmmap',
+    title: 'maPKa',
+    path: 'mapka',
     icon: RiMapPin2Line,
-    category: extractTranslation(
-      'Projects.pkwmmap.category',
-      'KMP & Indoor BLE'
-    ),
+    category: extractTranslation('Projects.mapka.category', 'KMP & Indoor BLE'),
     description: extractTranslation(
-      'Projects.pkwmmap.description',
+      'Projects.mapka.description',
       'Interaktywna mapa nawigacji wewnątrzbudynkowej dla Wydziału Mechanicznego PK oparta o beacony BLE iNode, Kotlin Multiplatform i backend w Go.'
     ),
     techPreview: ['Kotlin Multiplatform', 'Go', 'BLE iNode'],
