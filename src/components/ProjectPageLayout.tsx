@@ -978,7 +978,7 @@ export function ProjectFeatures({
     >
       <div className="grid items-start gap-8 lg:grid-cols-12">
         {/* Sticky Left Column */}
-        <div className="space-y-4 lg:sticky lg:top-28 lg:col-span-4">
+        <div className="space-y-4 lg:sticky lg:top-32 lg:col-span-4 xl:top-36 2xl:top-40">
           <Badge variant="secondary" className="px-3 py-1 text-sm font-medium">
             <RiStackLine className="mr-2 h-4 w-4" />
             {data.featuresBadge}
@@ -1042,7 +1042,7 @@ export function ProjectArchitecture({
     return (
       <section className="container mx-auto max-w-6xl px-4 py-12 md:py-16">
         <div className="grid items-start gap-8 lg:grid-cols-12">
-          <div className="space-y-4 lg:sticky lg:top-28 lg:col-span-5">
+          <div className="space-y-4 lg:sticky lg:top-32 lg:col-span-5 xl:top-36 2xl:top-40">
             <Badge
               variant="secondary"
               className="px-3 py-1 text-sm font-medium"
