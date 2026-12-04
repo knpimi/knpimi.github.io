@@ -6,11 +6,12 @@ import { RiArrowDownSLine } from '@remixicon/react';
 
 function NavigationMenu({
   align = 'start',
+  positionMethod,
   className,
   children,
   ...props
 }: NavigationMenuPrimitive.Root.Props &
-  Pick<NavigationMenuPrimitive.Positioner.Props, 'align'>) {
+  Pick<NavigationMenuPrimitive.Positioner.Props, 'align' | 'positionMethod'>) {
   return (
     <NavigationMenuPrimitive.Root
       data-slot="navigation-menu"
@@ -21,7 +22,7 @@ function NavigationMenu({
       {...props}
     >
       {children}
-      <NavigationMenuPositioner align={align} />
+      <NavigationMenuPositioner align={align} positionMethod={positionMethod} />
     </NavigationMenuPrimitive.Root>
   );
 }
@@ -98,6 +99,7 @@ function NavigationMenuContent({
 
 function NavigationMenuPositioner({
   className,
+  positionMethod = 'absolute',
   side = 'bottom',
   sideOffset = 8,
   align = 'start',
@@ -107,12 +109,13 @@ function NavigationMenuPositioner({
   return (
     <NavigationMenuPrimitive.Portal>
       <NavigationMenuPrimitive.Positioner
+        positionMethod={positionMethod}
         side={side}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
         className={cn(
-          'isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[top,left,right,bottom] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none data-[side=bottom]:before:top-[-10px] data-[side=bottom]:before:right-0 data-[side=bottom]:before:left-0',
+          'isolate z-50 h-(--positioner-height) w-(--positioner-width) max-w-(--available-width) transition-[left,right] data-[side=left]:transition-[top,bottom] data-[side=right]:transition-[top,bottom] duration-[0.35s] ease-[cubic-bezier(0.22,1,0.36,1)] data-instant:transition-none motion-reduce:transition-none data-[side=bottom]:before:top-[-10px] data-[side=bottom]:before:right-0 data-[side=bottom]:before:left-0',
           className
         )}
         {...props}
