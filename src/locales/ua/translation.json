@@ -834,11 +834,13 @@
       "subscribeDescription": "",
       "subscribeTitle": ""
     },
+    "eventProgress": "",
     "joinEvent": "",
     "notFound": {
       "paragraph": "",
       "title": ""
     },
+    "ongoingBadge": "",
     "paragraph": "",
     "preferredApp": {
       "askEveryTime": "",

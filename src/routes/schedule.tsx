@@ -11,7 +11,9 @@ import {
   fetchCalendarEvents,
   formatEventSchedule,
   getCalendarAppLabel,
+  getEventProgress,
   useCalendarLinks,
+  useLiveScheduleNow,
   usePreferredCalendarApp,
   type ActionMode,
   type CalendarApp,
@@ -34,6 +36,7 @@ import {
 import { Button } from '@/components/ui/button.tsx';
 import { ButtonGroup } from '@/components/ui/button-group.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
+import { Progress } from '@/components/ui/progress.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 
 export const Route = createFileRoute('/schedule')({
@@ -50,6 +53,7 @@ const SCHEDULE_SCROLL_AREA_CLASS =
 const SCHEDULE_TRACK_CLASS = 'mx-auto flex w-max gap-4 pb-4';
 const SCHEDULE_CARD_WRAPPER_CLASS =
   'shrink-0 w-[calc(100cqw-1.5rem)] sm:w-[min(24rem,calc(100cqw-1.5rem))] md:w-[calc((100cqw-1rem)/2)] lg:w-[calc((100cqw-2rem)/2.5)] xl:w-[calc((100cqw-2rem)/3)] 2xl:w-[calc((100cqw-3rem)/4)]';
+const EMPTY_EVENTS: EventType[] = [];
 
 function Schedule() {
   const { t } = useTranslation();
@@ -84,7 +88,7 @@ function Schedule() {
 function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
   const { t } = useTranslation();
   const {
-    data: events = [],
+    data: events = EMPTY_EVENTS,
     isLoading,
     isError,
   } = useQuery({
@@ -94,6 +98,7 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
   });
   const [preferredApp, setPreferredApp] = usePreferredCalendarApp();
   const [dialogState, setDialogState] = useState<DialogState>(null);
+  const now = useLiveScheduleNow(events);
 
   const sortedEvents = [...events].sort(
     (a, b) => a.start.getTime() - b.start.getTime()
@@ -163,6 +168,7 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
                 matchedSection={matchedSection}
                 preferredApp={preferredApp}
                 cardTitleAs={cardTitleAs}
+                now={now}
                 onRequestAppChoice={(mode) =>
                   setDialogState({ type: 'action', event, mode })
                 }
@@ -188,18 +194,23 @@ function EventCarouselItem({
   matchedSection,
   preferredApp,
   cardTitleAs,
+  now,
   onRequestAppChoice,
 }: {
   event: EventType;
   matchedSection: (typeof sections)[0] | undefined;
   preferredApp: CalendarApp | null;
   cardTitleAs: 'h2' | 'h3';
+  now: number;
   onRequestAppChoice: (mode: ActionMode) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const targets = useCalendarLinks(event);
   const Icon = matchedSection?.icon;
   const { timeLabel, dateLabel } = formatEventSchedule(event.start, event.end);
+  const eventProgress = getEventProgress(event.start, event.end, now);
+  const progressLocale =
+    i18n.resolvedLanguage === 'ua' ? 'uk' : i18n.resolvedLanguage || 'pl';
 
   const singularUrlByApp: Partial<Record<CalendarApp, string>> = {
     google: targets.singular.googleUrl,
@@ -233,18 +244,81 @@ function EventCarouselItem({
 
   return (
     <div className={SCHEDULE_CARD_WRAPPER_CLASS}>
-      <Card className="h-full flex flex-col group bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md dark:hover:bg-muted/70">
-        {matchedSection && (
-          <Badge
-            variant="secondary"
-            className={cn(
-              'mx-7 flex items-center px-3 py-1 text-sm font-medium',
-              matchedSection.colors.badge
+      <Card className="relative h-full flex flex-col group bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md dark:hover:bg-muted/70">
+        {eventProgress !== null && (
+          <Progress
+            value={eventProgress}
+            locale={progressLocale}
+            aria-label={t(
+              'Schedule.eventProgress',
+              'Postęp spotkania: {{title}}',
+              { title: event.title }
             )}
-          >
-            {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
-            {matchedSection.title}
-          </Badge>
+            className="absolute inset-x-0 top-0 z-10 w-full gap-0"
+            trackClassName={cn(
+              'h-1.5 rounded-none',
+              matchedSection
+                ? matchedSection.colors.progressTrack
+                : 'bg-foreground/10 dark:bg-foreground/15'
+            )}
+            indicatorClassName={cn(
+              'transition-[width] duration-500 ease-out motion-reduce:transition-none',
+              eventProgress < 100 && 'rounded-r-full',
+              matchedSection
+                ? matchedSection.colors.progressIndicator
+                : 'bg-transparent bg-(image:--primary-gradient)'
+            )}
+          />
+        )}
+        {(matchedSection || eventProgress !== null) && (
+          <div className="flex flex-wrap items-center gap-2 px-7">
+            {matchedSection && (
+              <Badge
+                variant="secondary"
+                className={cn(
+                  'flex items-center px-3 py-1 text-sm font-medium',
+                  matchedSection.colors.badge
+                )}
+              >
+                {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
+                {matchedSection.title}
+              </Badge>
+            )}
+            {eventProgress !== null && (
+              <Badge
+                variant="secondary"
+                className={cn(
+                  'ml-auto gap-1.5 px-2.5 py-0.5 text-xs font-medium',
+                  matchedSection
+                    ? matchedSection.colors.badge
+                    : 'border-primary/25 bg-primary/10 text-primary dark:border-primary/30 dark:bg-primary/15'
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative flex size-2 shrink-0"
+                >
+                  <span
+                    className={cn(
+                      'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden',
+                      matchedSection
+                        ? matchedSection.colors.progressIndicator
+                        : 'bg-primary'
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'relative inline-flex size-2 rounded-full',
+                      matchedSection
+                        ? matchedSection.colors.progressIndicator
+                        : 'bg-primary'
+                    )}
+                  />
+                </span>
+                {t('Schedule.ongoingBadge', 'W trakcie')}
+              </Badge>
+            )}
+          </div>
         )}
         <CardHeader>
           <CardTitle

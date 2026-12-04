@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 
 export interface EventLinks {
@@ -492,6 +492,133 @@ export function getCalendarAppLabel(app: CalendarApp, t: TFunction): string {
         'Inny kalendarz (.ics / iCal)'
       );
   }
+}
+
+const LIVE_PROGRESS_TICK_MS = 15_000;
+const MAX_SCHEDULE_TIMEOUT_MS = 60 * 60 * 1000;
+const MIN_SCHEDULE_TIMEOUT_MS = 250;
+const BOUNDARY_BUFFER_MS = 100;
+
+export function getEventProgress(
+  start: Date,
+  end: Date,
+  now: number
+): number | null {
+  const startMs = start.getTime();
+  const endMs = end.getTime();
+
+  if (
+    !Number.isFinite(startMs) ||
+    !Number.isFinite(endMs) ||
+    !Number.isFinite(now) ||
+    endMs <= startMs ||
+    now < startMs ||
+    now >= endMs
+  ) {
+    return null;
+  }
+
+  return Math.min(
+    100,
+    Math.max(0, Math.round(((now - startMs) / (endMs - startMs)) * 100))
+  );
+}
+
+export function getNextEventProgressTickMs(
+  events: ReadonlyArray<Pick<CalendarEventData, 'start' | 'end'>>,
+  now: number
+): number | null {
+  if (!Number.isFinite(now)) {
+    return null;
+  }
+
+  let earliestActiveEnd = Infinity;
+  let earliestUpcomingStart = Infinity;
+
+  for (const event of events) {
+    const startMs = event.start.getTime();
+    const endMs = event.end.getTime();
+
+    if (
+      !Number.isFinite(startMs) ||
+      !Number.isFinite(endMs) ||
+      endMs <= startMs
+    ) {
+      continue;
+    }
+
+    if (now >= startMs && now < endMs) {
+      if (endMs < earliestActiveEnd) {
+        earliestActiveEnd = endMs;
+      }
+    } else if (now < startMs) {
+      if (startMs < earliestUpcomingStart) {
+        earliestUpcomingStart = startMs;
+      }
+    }
+  }
+
+  if (Number.isFinite(earliestActiveEnd)) {
+    const msUntilBoundary =
+      Math.min(earliestActiveEnd, earliestUpcomingStart) - now;
+    return Math.max(
+      MIN_SCHEDULE_TIMEOUT_MS,
+      Math.min(LIVE_PROGRESS_TICK_MS, msUntilBoundary + BOUNDARY_BUFFER_MS)
+    );
+  }
+
+  if (Number.isFinite(earliestUpcomingStart)) {
+    return Math.max(
+      MIN_SCHEDULE_TIMEOUT_MS,
+      Math.min(
+        MAX_SCHEDULE_TIMEOUT_MS,
+        earliestUpcomingStart - now + BOUNDARY_BUFFER_MS
+      )
+    );
+  }
+
+  return null;
+}
+
+export function useLiveScheduleNow(
+  events: ReadonlyArray<Pick<CalendarEventData, 'start' | 'end'>>
+): number {
+  const [now, setNow] = useState(() => Date.now());
+  const hasFutureActivity = getNextEventProgressTickMs(events, now) !== null;
+
+  useEffect(() => {
+    const nextTickMs = getNextEventProgressTickMs(events, now);
+    if (nextTickMs === null) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      setNow(Date.now());
+    }, nextTickMs);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [events, now]);
+
+  useEffect(() => {
+    if (!hasFutureActivity) {
+      return;
+    }
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        setNow(Date.now());
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [hasFutureActivity]);
+
+  return now;
 }
 
 export const fetchCalendarEvents = async (): Promise<EventType[]> => {
