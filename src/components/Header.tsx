@@ -556,7 +556,7 @@ export default function Header() {
             quickThemeLabel={quickThemeLabel}
           />
         ) : (
-          <NavigationMenu>
+          <NavigationMenu positionMethod="fixed">
             <NavigationMenuList>
               {navRoutes.map((route) => {
                 const { path, title, titleKey } = getRouteInfo(route);
