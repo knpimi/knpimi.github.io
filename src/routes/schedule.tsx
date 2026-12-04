@@ -270,17 +270,55 @@ function EventCarouselItem({
             )}
           />
         )}
-        {matchedSection && (
-          <Badge
-            variant="secondary"
-            className={cn(
-              'mx-7 flex items-center px-3 py-1 text-sm font-medium',
-              matchedSection.colors.badge
+        {(matchedSection || eventProgress !== null) && (
+          <div className="flex flex-wrap items-center gap-2 px-7">
+            {matchedSection && (
+              <Badge
+                variant="secondary"
+                className={cn(
+                  'flex items-center px-3 py-1 text-sm font-medium',
+                  matchedSection.colors.badge
+                )}
+              >
+                {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
+                {matchedSection.title}
+              </Badge>
             )}
-          >
-            {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
-            {matchedSection.title}
-          </Badge>
+            {eventProgress !== null && (
+              <Badge
+                variant="secondary"
+                className={cn(
+                  'ml-auto gap-1.5 px-2.5 py-0.5 text-xs font-medium',
+                  matchedSection
+                    ? matchedSection.colors.badge
+                    : 'border-primary/25 bg-primary/10 text-primary dark:border-primary/30 dark:bg-primary/15'
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className="relative flex size-2 shrink-0"
+                >
+                  <span
+                    className={cn(
+                      'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden',
+                      matchedSection
+                        ? matchedSection.colors.progressIndicator
+                        : 'bg-primary'
+                    )}
+                  />
+                  <span
+                    className={cn(
+                      'relative inline-flex size-2 rounded-full',
+                      matchedSection
+                        ? matchedSection.colors.progressIndicator
+                        : 'bg-primary'
+                    )}
+                  />
+                </span>
+                {t('Schedule.ongoingBadge', 'W trakcie')}
+              </Badge>
+            )}
+          </div>
         )}
         <CardHeader>
           <CardTitle
