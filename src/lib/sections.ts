@@ -21,6 +21,8 @@ export interface SectionColors {
   hoverBorder: string;
   watermark: string;
   dot: string;
+  progressTrack: string;
+  progressIndicator: string;
 }
 
 export const sectionColorsByPath: Record<SectionPath, SectionColors> = {
@@ -35,6 +37,8 @@ export const sectionColorsByPath: Record<SectionPath, SectionColors> = {
     hoverBorder: 'hover:border-blue-500/30',
     watermark: 'text-blue-600/20 dark:text-blue-400/20',
     dot: 'bg-blue-500',
+    progressTrack: 'bg-blue-500/15 dark:bg-blue-400/20',
+    progressIndicator: 'bg-blue-600 dark:bg-blue-400',
   },
   'data&ai': {
     badge:
@@ -48,6 +52,8 @@ export const sectionColorsByPath: Record<SectionPath, SectionColors> = {
     hoverBorder: 'hover:border-violet-500/30',
     watermark: 'text-violet-600/20 dark:text-violet-400/20',
     dot: 'bg-violet-500',
+    progressTrack: 'bg-violet-500/15 dark:bg-violet-400/20',
+    progressIndicator: 'bg-violet-600 dark:bg-violet-400',
   },
   cybersec: {
     badge:
@@ -61,6 +67,8 @@ export const sectionColorsByPath: Record<SectionPath, SectionColors> = {
     hoverBorder: 'hover:border-green-500/30',
     watermark: 'text-green-600/20 dark:text-green-400/20',
     dot: 'bg-green-500',
+    progressTrack: 'bg-green-500/15 dark:bg-green-400/20',
+    progressIndicator: 'bg-green-700 dark:bg-green-400',
   },
 };
 

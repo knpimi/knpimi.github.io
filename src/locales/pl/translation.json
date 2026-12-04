@@ -878,6 +878,7 @@
       "subscribeDescription": "Wybierz aplikację, aby automatycznie otrzymywać aktualizacje spotkań ({{calendar}}).",
       "subscribeTitle": "Subskrybuj kalendarz spotkań"
     },
+    "eventProgress": "Postęp spotkania: {{title}}",
     "joinEvent": "Wbijam!!",
     "notFound": {
       "paragraph": "Nie mamy zaplanowanych żadnych spotkań, możliwe że w kolejnych dniach to się zmieni.",
