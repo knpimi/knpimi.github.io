@@ -2,7 +2,7 @@
 import { RiArrowDownSLine } from '@remixicon/react';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import i18next from 'i18next';
+import { formatTextForLanguage, normalizeLanguage } from '../lib/typography.ts';
 import { cn } from '../lib/utils.ts';
 
 const helloAnimStep = (params: { visible: string; invisible: string }) => {
@@ -16,20 +16,16 @@ const helloAnimStep = (params: { visible: string; invisible: string }) => {
 
 const Typewriter = ({
   className = '',
-  options = [
-    i18next.t('Hello.1', 'Poznaj nasze Koło Naukowe!'),
-    i18next.t('Hello.2', 'Twórz z nami super projekty!'),
-    i18next.t('Hello.3', 'Zdobądź praktyczne doświadczenie pracy w zespole!'),
-    i18next.t('Hello.4', 'Rozwijaj z nami swoje pasje i umiejętności!'),
-    i18next.t('Hello.5', 'Dołącz do nas i zacznij działać!'),
-  ],
+  options,
+  language,
 }: {
-  options?: string[];
+  options: string[];
+  language: string;
   className?: string;
 }) => {
   const [textState, setTextState] = useState(() => {
     const randomIndex = Math.floor(Math.random() * options.length);
-    const chosen = options[randomIndex];
+    const chosen = formatTextForLanguage(options[randomIndex] ?? '', language);
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +37,10 @@ const Typewriter = ({
 
   // Derived directly — true when typing is complete, no extra state or effect triggers needed
   const isFinished = textState.invisible.length === 0;
-  const fullText = textState.visible + textState.invisible;
+  const fullText = (textState.visible + textState.invisible).replace(
+    /\u00A0/g,
+    ' '
+  );
 
   const typewritterRef = useRef(null);
 
@@ -59,6 +58,7 @@ const Typewriter = ({
 
   return (
     <h1
+      lang={normalizeLanguage(language)}
       className={
         'lg:text-9xl text-6xl ml-[10dvw] text-balance text-white w-2/3'
       }
@@ -101,14 +101,22 @@ const handleScroll = (e: React.MouseEvent<HTMLAnchorElement>) => {
 };
 
 export function Hello() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.resolvedLanguage || i18n.language || 'pl';
+  const options = [
+    t('Hello.1', 'Poznaj nasze Koło Naukowe!'),
+    t('Hello.2', 'Twórz z nami super projekty!'),
+    t('Hello.3', 'Zdobądź praktyczne doświadczenie pracy w zespole!'),
+    t('Hello.4', 'Rozwijaj z nami swoje pasje i umiejętności!'),
+    t('Hello.5', 'Dołącz do nas i zacznij działać!'),
+  ];
 
   return (
     <div
       className={'h-[91dvh] w-full grid grid-rows-[1fr_auto] bg-transparent'}
     >
       <section className={'flex items-center'}>
-        <Typewriter />
+        <Typewriter key={language} options={options} language={language} />
       </section>
       <div className={'flex justify-center items-end mb-20'}>
         <a
