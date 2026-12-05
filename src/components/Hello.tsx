@@ -60,7 +60,7 @@ const Typewriter = ({
     <h1
       lang={normalizeLanguage(language)}
       className={
-        'lg:text-9xl text-6xl ml-[10dvw] text-balance text-white w-2/3'
+        'min-w-0 w-4/5 sm:w-3/4 lg:w-2/3 ml-[10dvw] text-[clamp(2rem,7.5vw,8rem)] leading-[1.1] text-balance wrap-break-word text-white'
       }
       aria-label={fullText}
     >
@@ -69,7 +69,7 @@ const Typewriter = ({
       </span>
       <span
         aria-hidden="true"
-        className={`border-l-4 border-white text-transparent ${isFinished ? 'animate-caret-blink motion-reduce:animate-none' : ''}`}
+        className={`border-l-2 sm:border-l-4 border-white text-transparent ${isFinished ? 'animate-caret-blink motion-reduce:animate-none' : ''}`}
         ref={typewritterRef}
       >
         {textState.invisible}
@@ -113,9 +113,11 @@ export function Hello() {
 
   return (
     <div
-      className={'h-[91dvh] w-full grid grid-rows-[1fr_auto] bg-transparent'}
+      className={
+        'h-[91dvh] w-full overflow-x-clip grid grid-rows-[1fr_auto] bg-transparent'
+      }
     >
-      <section className={'flex items-center'}>
+      <section className={'flex items-center min-w-0'}>
         <Typewriter key={language} options={options} language={language} />
       </section>
       <div className={'flex justify-center items-end mb-20'}>
