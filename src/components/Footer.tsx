@@ -10,6 +10,7 @@ import {
   RiArrowRightSLine,
   RiDiscordFill,
   RiFacebookBoxLine,
+  RiGithubFill,
   RiLinkedinBoxLine,
   RiMailSendLine,
   RiMastodonLine,
@@ -551,6 +552,16 @@ export default function Footer() {
           <RiPaletteLine aria-hidden="true" className="h-4 w-4" />
           <span>{t('Footer.identityLink', 'Identyfikacja wizualna')}</span>
         </Link>
+        <a
+          href="https://github.com/knpimi/knpimi.github.io"
+          target="_blank"
+          rel="noreferrer"
+          aria-label={`${t('Footer.sourceLink', 'Kod źródłowy strony')} (${t('Common.opensInNewTab', 'otwiera się w nowej karcie')})`}
+          className="inline-flex items-center gap-1.5 font-medium text-white underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        >
+          <RiGithubFill aria-hidden="true" className="h-4 w-4" />
+          <span>{t('Footer.sourceLink', 'Kod źródłowy strony')}</span>
+        </a>
       </div>
     </footer>
   );
