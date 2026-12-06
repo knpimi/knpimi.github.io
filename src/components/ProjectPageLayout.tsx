@@ -17,6 +17,7 @@ import {
 } from '@remixicon/react';
 
 import { projects, type ProjectPath } from '@/lib/projects.ts';
+import { isPublishedRecently } from '@/lib/utils';
 import {
   NumberedStepCard,
   TechGroupsMatrixSheet,
@@ -1322,6 +1323,7 @@ export function ProjectOtherAndCta({
   hideCta?: boolean;
 }) {
   const { t } = useTranslation();
+  const [now] = useState(() => Date.now());
   const otherProjects = projects.filter((p) => p.path !== data.projectPath);
 
   return (
@@ -1402,7 +1404,15 @@ export function ProjectOtherAndCta({
                       <div className={iconBoxClass}>
                         <Icon className="h-5 w-5" />
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
+                        {isPublishedRecently(project.publishedAt, now) && (
+                          <Badge
+                            variant="secondary"
+                            className="border-transparent bg-(image:--primary-button-gradient) px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase"
+                          >
+                            {t('Header.newBadge', 'Nowe')}
+                          </Badge>
+                        )}
                         <Badge variant="secondary" className="text-xs">
                           {t(
                             project.category.key,

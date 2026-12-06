@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   createFileRoute,
   Link,
@@ -16,6 +17,7 @@ import { RiArrowRightLine, RiFolderOpenLine } from '@remixicon/react';
 import { useTranslation } from 'react-i18next';
 import { extractTranslation } from '../lib/extractTranslation.tsx';
 import { projects } from '@/lib/projects.ts';
+import { isPublishedRecently } from '@/lib/utils';
 
 export const Route = createFileRoute('/projects')({
   component: Projects,
@@ -37,6 +39,7 @@ function getProjectGridSpanClass(index: number, total: number): string {
 
 function Projects() {
   const { t } = useTranslation();
+  const [now] = useState(() => Date.now());
 
   const location = useLocation().pathname;
   const isProjectsIndex =
@@ -98,7 +101,15 @@ function Projects() {
                           <div className="inline-flex h-12 w-12 items-center justify-center rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400">
                             <Icon aria-hidden="true" className="h-6 w-6" />
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {isPublishedRecently(project.publishedAt, now) && (
+                              <Badge
+                                variant="secondary"
+                                className="border-transparent bg-(image:--primary-button-gradient) px-2 py-0.5 text-[11px] font-semibold tracking-wide text-white uppercase"
+                              >
+                                {t('Header.newBadge', 'Nowe')}
+                              </Badge>
+                            )}
                             <Badge variant="secondary" className="text-xs">
                               {t(
                                 project.category.key,

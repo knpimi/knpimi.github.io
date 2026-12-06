@@ -44,7 +44,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useRef, useState } from 'react';
 import { useTheme, type Theme } from '@/components/theme-provider.tsx';
-import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { cn, isPublishedRecently } from '@/lib/utils';
 import { sectionColorsByPath, type SectionPath } from '@/lib/sections';
 
 // title: string;
@@ -103,6 +104,13 @@ const themeIcons: Record<Theme, typeof RiSunLine> = {
   system: RiComputerLine,
 };
 
+function isSubitemNew(route: AnyRoute, now: number): boolean {
+  return isPublishedRecently(route.options?.staticData?.publishedAt, now);
+}
+
+const newSubitemBadgeClass =
+  'h-4.5 shrink-0 border-transparent bg-(image:--primary-button-gradient) px-1.5 py-0 text-[10px] font-semibold tracking-wide text-white uppercase';
+
 interface MobileNavProps {
   navRoutes: AnyRoute[];
   location: string;
@@ -111,6 +119,7 @@ interface MobileNavProps {
   setTheme: (theme: Theme) => void;
   isSolidHeader: boolean;
   quickThemeLabel: string;
+  now: number;
 }
 
 function MobileNav({
@@ -121,6 +130,7 @@ function MobileNav({
   setTheme,
   isSolidHeader,
   quickThemeLabel,
+  now,
 }: MobileNavProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -332,6 +342,7 @@ function MobileNav({
                           {validChildren.map((child: AnyRoute) => {
                             const childInfo = getRouteInfo(child);
                             const isChildActive = location === childInfo.path;
+                            const isChildNew = isSubitemNew(child, now);
                             const sectionDot = childInfo.path.startsWith(
                               '/sections/'
                             )
@@ -367,6 +378,14 @@ function MobileNav({
                                           : 'bg-muted-foreground/45')
                                     )}
                                   />
+                                  {isChildNew && (
+                                    <Badge
+                                      variant="secondary"
+                                      className={newSubitemBadgeClass}
+                                    >
+                                      {t('Header.newBadge', 'Nowe')}
+                                    </Badge>
+                                  )}
                                   <span
                                     className={cn(
                                       isChildActive &&
@@ -484,6 +503,7 @@ export default function Header() {
   const { t } = useTranslation();
   const routes = (routeTree.children || []) as AnyRoute[];
   const { actualTheme, theme, setTheme } = useTheme();
+  const [now] = useState(() => Date.now());
 
   const ref = useRef(null);
 
@@ -579,6 +599,7 @@ export default function Header() {
             setTheme={setTheme}
             isSolidHeader={isSolidHeader}
             quickThemeLabel={quickThemeLabel}
+            now={now}
           />
         ) : (
           <NavigationMenu positionMethod="fixed">
@@ -637,10 +658,12 @@ export default function Header() {
                         </li>
                         {validChildren.map((child: AnyRoute) => {
                           const childInfo = getRouteInfo(child);
+                          const isChildNew = isSubitemNew(child, now);
 
                           return (
                             <li key={`${childInfo.path}`}>
                               <NavigationMenuLink
+                                className="w-full justify-start gap-2"
                                 render={
                                   <Link
                                     to={childInfo.path}
@@ -649,6 +672,14 @@ export default function Header() {
                                       className: '',
                                     }}
                                   >
+                                    {isChildNew && (
+                                      <Badge
+                                        variant="secondary"
+                                        className={newSubitemBadgeClass}
+                                      >
+                                        {t('Header.newBadge', 'Nowe')}
+                                      </Badge>
+                                    )}
                                     <span
                                       className={`${locationHighlight(childInfo.path)} `}
                                     >

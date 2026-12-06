@@ -31,6 +31,7 @@ export const Route = createFileRoute('/projects/mapka')({
     titleData: extractTranslation('Mapka.navbarTitle', 'maPKa'),
     hideInNav: false,
     order: 4,
+    publishedAt: '2026-11-23',
   },
 });
 
