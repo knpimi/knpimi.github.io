@@ -57,9 +57,11 @@ function NavigationMenuItem({
 }
 
 const navigationMenuTriggerStyle = cva(
-  `group/navigation-menu-trigger flex m-3 items-center after:content-[""] text-lg font-medium transition-all relative after:absolute after:border-b-2 after:inset-0 after:scale-x-[0.01] after:opacity-0 hover:after:scale-x-100 hover:after:opacity-100 after:transition-all after:duration-300 after:ease-in-out after-gradient-border
-   text-nowrap`
+  'group/navigation-menu-trigger inline-flex m-3 items-center text-lg font-medium transition-all relative text-nowrap'
 );
+
+const navigationMenuTextUnderlineStyle =
+  'relative inline-block after:pointer-events-none after:content-[""] after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-current after:scale-x-[0.01] after:opacity-0 group-hover/navigation-menu-trigger:after:scale-x-100 group-hover/navigation-menu-trigger:after:opacity-100 after:transition-all after:duration-300 after:ease-in-out';
 
 function NavigationMenuTrigger({
   className,
@@ -168,4 +170,5 @@ export {
   NavigationMenuList,
   NavigationMenuTrigger,
   NavigationMenuPositioner,
+  navigationMenuTextUnderlineStyle,
 };

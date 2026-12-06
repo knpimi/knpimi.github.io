@@ -16,6 +16,7 @@ import {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
+  navigationMenuTextUnderlineStyle,
 } from '@/components/ui/navigation-menu';
 import {
   Drawer,
@@ -514,10 +515,14 @@ export default function Header() {
   // i18next-instrument-ignore-next-line
   const stateString = `${actualTheme === 'light' ? '0' : '1'}${Number(isIndex)}${Number(isMobile)}${Number(isScrolled)}`;
 
+  const normalizePath = (p: string) =>
+    p.length > 1 ? p.replace(/\/+$/, '') : p;
+  const normalizedLocation = normalizePath(location);
+
   // i18next-instrument-ignore-next-line
   const locationHighlight = (path: string) => {
-    return location === path
-      ? 'after:[border-image:var(--primary-gradient)_1] bg-(image:--primary-text-gradient) bg-clip-text text-transparent svg_helper'
+    return normalizedLocation === normalizePath(path)
+      ? 'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text text-transparent svg_helper'
       : '';
   };
 
@@ -615,7 +620,7 @@ export default function Header() {
                   return (
                     <NavigationMenuItem key={`${path}`}>
                       <NavigationMenuLink
-                        className={`uppercase ${locationHighlight(path)}`}
+                        className="uppercase"
                         render={
                           <Link
                             to={path}
@@ -624,7 +629,14 @@ export default function Header() {
                               className: '',
                             }}
                           >
-                            {t(titleKey, title) as string}
+                            <span
+                              className={cn(
+                                navigationMenuTextUnderlineStyle,
+                                locationHighlight(path)
+                              )}
+                            >
+                              {t(titleKey, title) as string}
+                            </span>
                           </Link>
                         }
                       />
@@ -636,19 +648,35 @@ export default function Header() {
                 return (
                   <NavigationMenuItem key={`${path}`}>
                     <NavigationMenuTrigger
-                      className={`uppercase ${locationHighlight(path)}`}
+                      className={cn(
+                        'uppercase',
+                        normalizedLocation === normalizePath(path) &&
+                          'svg_helper'
+                      )}
                     >
-                      <span>{t(titleKey, title) as string}</span>
+                      <span
+                        className={cn(
+                          navigationMenuTextUnderlineStyle,
+                          locationHighlight(path)
+                        )}
+                      >
+                        {t(titleKey, title) as string}
+                      </span>
                     </NavigationMenuTrigger>
                     <NavigationMenuContent>
                       {/* shadcn dropdowns need a container to dictate their width/layout */}
                       <ul className="z-20">
                         <li className="mb-1 border-b border-border/50 pb-1">
                           <NavigationMenuLink
+                            className="w-full justify-start"
                             render={
                               <Link to={path}>
                                 <span
-                                  className={`font-semibold ${locationHighlight(path)}`}
+                                  className={cn(
+                                    'font-semibold',
+                                    navigationMenuTextUnderlineStyle,
+                                    locationHighlight(path)
+                                  )}
                                 >
                                   {t(titleKey, title) as string}
                                 </span>
@@ -681,7 +709,10 @@ export default function Header() {
                                       </Badge>
                                     )}
                                     <span
-                                      className={`${locationHighlight(childInfo.path)} `}
+                                      className={cn(
+                                        navigationMenuTextUnderlineStyle,
+                                        locationHighlight(childInfo.path)
+                                      )}
                                     >
                                       {
                                         t(
@@ -703,7 +734,7 @@ export default function Header() {
               })}
               <NavigationMenuItem>
                 <NavigationMenuLink
-                  className={'mr-0 after:content-none cursor-pointer'}
+                  className="mr-0 cursor-pointer"
                   render={
                     <button
                       type="button"
@@ -723,28 +754,35 @@ export default function Header() {
                 ></NavigationMenuLink>
               </NavigationMenuItem>
               <NavigationMenuItem>
-                <NavigationMenuTrigger className={`ml-2 uppercase`}>
-                  <span>{t('Header.theme', 'THEME')}</span>
+                <NavigationMenuTrigger className="ml-2 uppercase">
+                  <span className={navigationMenuTextUnderlineStyle}>
+                    {t('Header.theme', 'THEME')}
+                  </span>
                 </NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul>
                     {themes.map((possibleTheme) => (
                       <li key={possibleTheme}>
                         <NavigationMenuLink
+                          className="w-full justify-start"
                           render={
                             <button
                               type="button"
                               aria-current={
                                 theme === possibleTheme ? 'true' : undefined
                               }
-                              className={`cursor-pointer ${
-                                theme === possibleTheme
-                                  ? 'after:[border-image:var(--primary-gradient)_1] bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
-                                  : ''
-                              }`}
+                              className="cursor-pointer"
                               onClick={() => setTheme(possibleTheme)}
                             >
-                              {t(`Header.${possibleTheme}`)}
+                              <span
+                                className={cn(
+                                  navigationMenuTextUnderlineStyle,
+                                  theme === possibleTheme &&
+                                    'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
+                                )}
+                              >
+                                {t(`Header.${possibleTheme}`)}
+                              </span>
                             </button>
                           }
                         ></NavigationMenuLink>
