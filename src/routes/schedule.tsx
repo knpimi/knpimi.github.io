@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createFileRoute, useLocation } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { RiCalendar2Line } from '@remixicon/react';
+import { RiCalendar2Line, RiFullscreenLine } from '@remixicon/react';
 
 import { extractTranslation } from '@/lib/extractTranslation.tsx';
 import { matchSectionByCalendarName, sections } from '@/lib/sections.ts';
@@ -24,6 +24,7 @@ import {
   CalendarActionButton,
   CalendarPickerDialog,
 } from '@/components/ScheduleCalendarDialog.tsx';
+import { EventDetailDialog } from '@/components/EventDetailDialog.tsx';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
   Card,
@@ -50,7 +51,7 @@ export const Route = createFileRoute('/schedule')({
 
 const SCHEDULE_SCROLL_AREA_CLASS =
   '@container w-[92%] md:w-[94%] lg:w-[92%] max-w-[100rem] rounded-xl';
-const SCHEDULE_TRACK_CLASS = 'mx-auto flex w-max gap-4 pb-4';
+const SCHEDULE_TRACK_CLASS = 'mx-auto flex w-max gap-4 px-1.5 pt-1.5 pb-4';
 const SCHEDULE_CARD_WRAPPER_CLASS =
   'shrink-0 w-[calc(100cqw-1.5rem)] sm:w-[min(24rem,calc(100cqw-1.5rem))] md:w-[calc((100cqw-1rem)/2)] lg:w-[calc((100cqw-2rem)/2.5)] xl:w-[calc((100cqw-2rem)/3)] 2xl:w-[calc((100cqw-3rem)/4)]';
 const EMPTY_EVENTS: EventType[] = [];
@@ -98,6 +99,7 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
   });
   const [preferredApp, setPreferredApp] = usePreferredCalendarApp();
   const [dialogState, setDialogState] = useState<DialogState>(null);
+  const [selectedEvent, setSelectedEvent] = useState<EventType | null>(null);
   const now = useLiveScheduleNow(events);
 
   const sortedEvents = [...events].sort(
@@ -169,6 +171,7 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
                 preferredApp={preferredApp}
                 cardTitleAs={cardTitleAs}
                 now={now}
+                onOpenDetails={() => setSelectedEvent(event)}
                 onRequestAppChoice={(mode) =>
                   setDialogState({ type: 'action', event, mode })
                 }
@@ -178,6 +181,16 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
         </div>
         <ScrollBar orientation="horizontal" />
       </ScrollArea>
+
+      <EventDetailDialog
+        event={selectedEvent}
+        preferredApp={preferredApp}
+        now={now}
+        onClose={() => setSelectedEvent(null)}
+        onRequestAppChoice={(event, mode) =>
+          setDialogState({ type: 'action', event, mode })
+        }
+      />
 
       <CalendarPickerDialog
         dialogState={dialogState}
@@ -195,6 +208,7 @@ function EventCarouselItem({
   preferredApp,
   cardTitleAs,
   now,
+  onOpenDetails,
   onRequestAppChoice,
 }: {
   event: EventType;
@@ -202,6 +216,7 @@ function EventCarouselItem({
   preferredApp: CalendarApp | null;
   cardTitleAs: 'h2' | 'h3';
   now: number;
+  onOpenDetails: () => void;
   onRequestAppChoice: (mode: ActionMode) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -244,7 +259,7 @@ function EventCarouselItem({
 
   return (
     <div className={SCHEDULE_CARD_WRAPPER_CLASS}>
-      <Card className="relative h-full flex flex-col group bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md dark:hover:bg-muted/70">
+      <Card className="relative h-full flex flex-col group cursor-pointer bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md focus-within:ring-2 focus-within:ring-ring dark:hover:bg-muted/70">
         {eventProgress !== null && (
           <Progress
             value={eventProgress}
@@ -324,23 +339,39 @@ function EventCarouselItem({
           <CardTitle
             as={cardTitleAs}
             className={cn(
-              'flex text-xl transition-colors duration-300',
+              'flex items-start justify-between gap-2 text-xl transition-colors duration-300',
               matchedSection
                 ? matchedSection.colors.hoverTitle
                 : 'group-hover:text-blue-600 dark:group-hover:text-blue-400'
             )}
           >
-            {event.title}
+            <button
+              type="button"
+              onClick={onOpenDetails}
+              className="cursor-pointer text-left focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
+            >
+              {event.title}
+              <span className="sr-only">
+                {' '}
+                — {t('Schedule.openEventDetails', 'Otwórz szczegóły spotkania')}
+              </span>
+            </button>
+            <RiFullscreenLine
+              aria-hidden="true"
+              className="mt-1 size-4 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
+            />
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 grow">
-          <CardDescription>{event.description}</CardDescription>
+          <CardDescription className="line-clamp-2">
+            {event.description}
+          </CardDescription>
           <div className="text-sm font-medium">
             <p>{timeLabel}</p>
             <p>{dateLabel}</p>
           </div>
         </CardContent>
-        <CardFooter className="flex justify-between">
+        <CardFooter className="relative z-10 flex justify-between">
           <ButtonGroup className="w-full">
             <CalendarActionButton
               label={t('Schedule.joinEvent', 'Wbijam!!')}

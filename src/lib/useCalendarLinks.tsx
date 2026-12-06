@@ -124,7 +124,7 @@ function decodeIcsDataUri(icsUrl: string): string {
   return decodeURIComponent(payload);
 }
 
-function extractLocation(eventLinks?: EventLinks): string {
+export function extractLocation(eventLinks?: EventLinks): string {
   if (!eventLinks) return '';
 
   if (eventLinks.googleTemplateUrl) {
@@ -449,6 +449,26 @@ const polishDayKeyFormatter = new Intl.DateTimeFormat(POLISH_LOCALE, {
   day: '2-digit',
   timeZone: POLISH_TIME_ZONE,
 });
+
+export function formatEventDateTime(date: Date): string {
+  if (Number.isNaN(date.getTime())) return '';
+  return `${polishDateFormatter.format(date)}, ${polishTimeFormatter.format(date)}`;
+}
+
+export function getEventDurationParts(
+  start: Date,
+  end: Date
+): { days: number; hours: number; minutes: number } | null {
+  const diffMs = end.getTime() - start.getTime();
+  if (!Number.isFinite(diffMs) || diffMs <= 0) return null;
+
+  const totalMinutes = Math.round(diffMs / 60_000);
+  const days = Math.floor(totalMinutes / (60 * 24));
+  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+  const minutes = totalMinutes % 60;
+
+  return { days, hours, minutes };
+}
 
 export function formatEventSchedule(start: Date, end: Date) {
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
