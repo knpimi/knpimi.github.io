@@ -18,6 +18,7 @@ declare module '@tanstack/react-router' {
     };
     hideInNav: boolean;
     order: number;
+    publishedAt?: string;
     icon?: string;
   }
 

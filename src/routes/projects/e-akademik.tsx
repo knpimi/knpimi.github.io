@@ -30,6 +30,7 @@ export const Route = createFileRoute('/projects/e-akademik')({
     titleData: extractTranslation('EAkademik.navbarTitle', 'e-Akademik'),
     hideInNav: false,
     order: 3,
+    publishedAt: '2026-11-23',
   },
 });
 

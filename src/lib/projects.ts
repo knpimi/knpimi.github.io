@@ -22,6 +22,7 @@ export interface Project {
   description: ReturnType<typeof extractTranslation>;
   techPreview: string[];
   id: number;
+  publishedAt?: string;
 }
 
 export const projects: Project[] = [
@@ -82,6 +83,7 @@ export const projects: Project[] = [
     ),
     techPreview: ['React Native', 'Expo', 'Java / C#'],
     id: 4,
+    publishedAt: '2026-11-23',
   },
   {
     // i18next-instrument-ignore-next-line
@@ -95,5 +97,6 @@ export const projects: Project[] = [
     ),
     techPreview: ['Kotlin Multiplatform', 'Go', 'BLE iNode'],
     id: 5,
+    publishedAt: '2026-11-23',
   },
 ];
