@@ -435,12 +435,39 @@ function MobileNav({
   );
 }
 
+function getRouteOrder(route: AnyRoute, fallback: number): number {
+  const order = route.options?.staticData?.order;
+  return typeof order === 'number' && Number.isFinite(order) ? order : fallback;
+}
+
+function compareRoutesByOrder(a: AnyRoute, b: AnyRoute): number {
+  const orderDiff =
+    getRouteOrder(a, Number.POSITIVE_INFINITY) -
+    getRouteOrder(b, Number.POSITIVE_INFINITY);
+  if (orderDiff !== 0) return orderDiff;
+  return String(a.id ?? a.path ?? '').localeCompare(
+    String(b.id ?? b.path ?? '')
+  );
+}
+
+function compareSubRoutesByOrderDesc(a: AnyRoute, b: AnyRoute): number {
+  const orderDiff =
+    getRouteOrder(b, Number.NEGATIVE_INFINITY) -
+    getRouteOrder(a, Number.NEGATIVE_INFINITY);
+  if (orderDiff !== 0) return orderDiff;
+  return String(a.id ?? a.path ?? '').localeCompare(
+    String(b.id ?? b.path ?? '')
+  );
+}
+
 function getValidChildren(route: AnyRoute): AnyRoute[] {
-  return (route.children || []).filter((child: AnyRoute) => {
-    const childDynamic = child.path?.includes('$');
-    const childHidden = child.options?.staticData?.hideInNav;
-    return !childDynamic && !childHidden;
-  });
+  return (route.children || [])
+    .filter((child: AnyRoute) => {
+      const childDynamic = child.path?.includes('$');
+      const childHidden = child.options?.staticData?.hideInNav;
+      return !childDynamic && !childHidden;
+    })
+    .sort(compareSubRoutesByOrderDesc);
 }
 
 function getRouteInfo(route: AnyRoute) {
@@ -484,9 +511,7 @@ export default function Header() {
       const isHidden = route.options?.staticData?.hideInNav;
       return !isDynamic && !isHidden;
     })
-    .sort(
-      (a, b) => a.options?.staticData?.order - b.options?.staticData?.order
-    );
+    .sort(compareRoutesByOrder);
 
   const quickThemeLabel =
     actualTheme === 'dark'

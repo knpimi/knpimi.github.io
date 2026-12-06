@@ -26,7 +26,7 @@ export const Route = createFileRoute('/sections/data&ai')({
   staticData: {
     titleData: extractTranslation('Data&Ai.navbarTitle', 'Data&Ai'),
     hideInNav: false,
-    order: -1,
+    order: 1,
   },
 });
 

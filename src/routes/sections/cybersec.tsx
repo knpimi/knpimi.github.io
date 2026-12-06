@@ -27,7 +27,7 @@ export const Route = createFileRoute('/sections/cybersec')({
   staticData: {
     titleData: extractTranslation('Cybersec.navbarTitle', 'CyberSec'),
     hideInNav: false,
-    order: -1,
+    order: 2,
   },
 });
 
