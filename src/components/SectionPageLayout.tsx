@@ -10,6 +10,7 @@ import {
   RiCodeBoxLine,
   RiCompass3Line,
   RiDiscordFill,
+  RiFullscreenLine,
   RiSparklingLine,
   RiStackLine,
   RiTerminalLine,
@@ -28,6 +29,7 @@ import {
   formatEventSchedule,
   getCalendarAppLabel,
   useCalendarLinks,
+  useLiveScheduleNow,
   usePreferredCalendarApp,
   type ActionMode,
   type CalendarApp,
@@ -38,6 +40,7 @@ import {
   CalendarActionButton,
   CalendarPickerDialog,
 } from '@/components/ScheduleCalendarDialog.tsx';
+import { EventDetailDialog } from '@/components/EventDetailDialog.tsx';
 import {
   NumberedStepCard,
   TechGroupsMatrixSheet,
@@ -405,12 +408,14 @@ function SpotlightEventCard({
   sectionPath,
   sectionTitle,
   preferredApp,
+  onOpenDetails,
   onRequestAppChoice,
 }: {
   event: EventType;
   sectionPath: SectionPath;
   sectionTitle: string;
   preferredApp: CalendarApp | null;
+  onOpenDetails: () => void;
   onRequestAppChoice: (event: EventType, mode: ActionMode) => void;
 }) {
   const { t } = useTranslation();
@@ -453,7 +458,7 @@ function SpotlightEventCard({
     : undefined;
 
   return (
-    <Card className="group border-none bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md dark:hover:bg-muted/70">
+    <Card className="relative group cursor-pointer border-none bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md focus-within:ring-2 focus-within:ring-ring dark:hover:bg-muted/70">
       <CardHeader className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="default" className="px-3 py-1 text-xs font-medium">
@@ -470,11 +475,25 @@ function SpotlightEventCard({
         </div>
         <CardTitle
           className={cn(
-            'text-2xl transition-colors duration-300',
+            'flex items-start justify-between gap-2 text-2xl transition-colors duration-300',
             colors.hoverTitle
           )}
         >
-          {event.title}
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            className="cursor-pointer text-left focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
+          >
+            {event.title}
+            <span className="sr-only">
+              {' '}
+              — {t('Schedule.openEventDetails', 'Otwórz szczegóły spotkania')}
+            </span>
+          </button>
+          <RiFullscreenLine
+            aria-hidden="true"
+            className="mt-1 size-4 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
+          />
         </CardTitle>
       </CardHeader>
 
@@ -497,7 +516,7 @@ function SpotlightEventCard({
         </div>
       </CardContent>
 
-      <CardFooter className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <CardFooter className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <ButtonGroup className="w-full sm:w-auto">
           <CalendarActionButton
             label={t('Schedule.joinEvent', 'Wbijam!!')}
@@ -538,11 +557,13 @@ function UpcomingSectionEventCard({
   event,
   sectionPath,
   preferredApp,
+  onOpenDetails,
   onRequestAppChoice,
 }: {
   event: EventType;
   sectionPath: SectionPath;
   preferredApp: CalendarApp | null;
+  onOpenDetails: () => void;
   onRequestAppChoice: (event: EventType, mode: ActionMode) => void;
 }) {
   const { t } = useTranslation();
@@ -565,18 +586,40 @@ function UpcomingSectionEventCard({
       : () => onRequestAppChoice(event, 'singular');
 
   return (
-    <Card className={cardClass}>
+    <Card
+      className={cn(
+        cardClass,
+        'relative cursor-pointer focus-within:ring-2 focus-within:ring-ring'
+      )}
+    >
       <CardHeader>
         <CardTitle
           as="h4"
-          className={cn('text-lg transition-colors', colors.hoverTitle)}
+          className={cn(
+            'flex items-start justify-between gap-2 text-lg transition-colors',
+            colors.hoverTitle
+          )}
         >
-          {event.title}
+          <button
+            type="button"
+            onClick={onOpenDetails}
+            className="cursor-pointer text-left focus-visible:outline-none after:absolute after:inset-0 after:content-['']"
+          >
+            {event.title}
+            <span className="sr-only">
+              {' '}
+              — {t('Schedule.openEventDetails', 'Otwórz szczegóły spotkania')}
+            </span>
+          </button>
+          <RiFullscreenLine
+            aria-hidden="true"
+            className="mt-1 size-4 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100"
+          />
         </CardTitle>
       </CardHeader>
       <CardContent className="grow space-y-3">
         {event.description && (
-          <CardDescription className="line-clamp-3 text-sm">
+          <CardDescription className="line-clamp-2 text-sm">
             {event.description}
           </CardDescription>
         )}
@@ -585,7 +628,7 @@ function UpcomingSectionEventCard({
           <p className="text-muted-foreground">{timeLabel}</p>
         </div>
       </CardContent>
-      <CardFooter>
+      <CardFooter className="relative z-10">
         <CalendarActionButton
           label={t('Schedule.joinEvent', 'Wbijam!!')}
           href={singularHref}
@@ -702,7 +745,8 @@ export function SectionNextEventSection({
   });
   const [preferredApp, setPreferredApp] = usePreferredCalendarApp();
   const [dialogState, setDialogState] = useState<DialogState>(null);
-  const [now] = useState(() => Date.now());
+  const [selectedEvent, setSelectedEvent] = useState<EventType | null>(null);
+  const now = useLiveScheduleNow(events);
 
   const sectionMeta = sections.find((s) => s.path === sectionPath);
   const sectionTitle = sectionMeta?.title ?? sectionPath;
@@ -754,6 +798,7 @@ export function SectionNextEventSection({
       sectionPath={sectionPath}
       sectionTitle={sectionTitle}
       preferredApp={preferredApp}
+      onOpenDetails={() => setSelectedEvent(nextEvent)}
       onRequestAppChoice={(event, mode) =>
         setDialogState({ type: 'action', event, mode })
       }
@@ -829,6 +874,7 @@ export function SectionNextEventSection({
                   event={event}
                   sectionPath={sectionPath}
                   preferredApp={preferredApp}
+                  onOpenDetails={() => setSelectedEvent(event)}
                   onRequestAppChoice={(selected, mode) =>
                     setDialogState({
                       type: 'action',
@@ -842,6 +888,16 @@ export function SectionNextEventSection({
           </div>
         )}
       </div>
+
+      <EventDetailDialog
+        event={selectedEvent}
+        preferredApp={preferredApp}
+        now={now}
+        onClose={() => setSelectedEvent(null)}
+        onRequestAppChoice={(event, mode) =>
+          setDialogState({ type: 'action', event, mode })
+        }
+      />
 
       <CalendarPickerDialog
         dialogState={dialogState}
