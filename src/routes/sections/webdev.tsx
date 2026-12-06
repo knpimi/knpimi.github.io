@@ -30,7 +30,7 @@ export const Route = createFileRoute('/sections/webdev')({
   staticData: {
     titleData: extractTranslation('Webdev.navbarTitle', 'Webdev'),
     hideInNav: false,
-    order: -1,
+    order: 0,
   },
 });
 
