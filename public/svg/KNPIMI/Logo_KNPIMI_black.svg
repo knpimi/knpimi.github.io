@@ -3,7 +3,7 @@
    id="Logo"
    viewBox="0 0 425.2 425.2"
    version="1.1"
-   sodipodi:docname="Logo_KNPiMI_black.svg"
+   sodipodi:docname="Logo_KNPIMI_black.svg"
    inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
    xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
@@ -20,11 +20,11 @@
      inkscape:deskcolor="#d1d1d1"
      inkscape:zoom="2.711665"
      inkscape:cx="212.41562"
-     inkscape:cy="212.60001"
-     inkscape:window-width="3440"
-     inkscape:window-height="1364"
+     inkscape:cy="212.7844"
+     inkscape:window-width="1920"
+     inkscape:window-height="1011"
      inkscape:window-x="0"
-     inkscape:window-y="76"
+     inkscape:window-y="0"
      inkscape:window-maximized="1"
      inkscape:current-layer="Logo" />
   <defs
@@ -36,20 +36,10 @@
       }
     </style>
   </defs>
-  <path
-     class="cls-1"
-     d="M189.27,163.14c-1.61-1.61-4.22-1.61-5.82,0l-14.39,14.39c-1.61,1.61-1.61,4.22,0,5.82l14.39,14.39c1.61,1.61,4.22,1.61,5.82,0,1.61-1.61,1.61-4.22,0-5.82l-11.49-11.48,11.49-11.49c1.61-1.61,1.61-4.22,0-5.82Z"
-     id="path1"
-     style="fill:#1d1d1b;fill-opacity:1" />
   <polygon
      class="cls-1"
      points="228.68 163.15 228.68 163.15 228.69 163.14 228.68 163.15"
      id="polygon1"
-     style="fill:#1d1d1b;fill-opacity:1" />
-  <path
-     class="cls-1"
-     d="M218.33,147.71c-2.18-.63-4.46,.64-5.09,2.83l-16.45,57.57c-.63,2.18,.64,4.46,2.83,5.09s4.46-.64,5.09-2.83l16.45-57.57c.63-2.18-.64-4.46-2.83-5.09Z"
-     id="path2"
      style="fill:#1d1d1b;fill-opacity:1" />
   <path
      class="cls-1"
@@ -65,11 +55,6 @@
      class="cls-1"
      d="M290.11,121.61H128.63c-8.5,0-15.41,6.91-15.41,15.41v106.78c0,8.5,6.91,15.41,15.41,15.41h57.9l-1.53,14.48c-.12,1.17,.25,2.33,1.04,3.21,.79,.87,1.91,1.37,3.08,1.37h43.82c1.17,0,2.3-.5,3.08-1.37,.79-.87,1.16-2.04,1.04-3.21l-1.53-14.48h54.59c8.5,0,15.41-6.91,15.41-15.41v-106.78c0-8.5-6.91-15.41-15.41-15.41Zm-96.39,148.37l1.14-10.78h32.33l1.14,10.78h-34.61Zm103.51-26.18c0,3.93-3.19,7.12-7.12,7.12H128.63c-3.93,0-7.12-3.19-7.12-7.12v-4.49h175.72v4.49Zm0-12.77H121.51v-94c0-3.93,3.19-7.12,7.12-7.12h161.48c3.93,0,7.12,3.19,7.12,7.12v94Z"
      id="path5"
-     style="fill:#1d1d1b;fill-opacity:1" />
-  <path
-     class="cls-1"
-     d="M234.5,163.15c-1.6-1.6-4.21-1.61-5.81,0-1.6,1.61-1.6,4.21,0,5.81l11.48,11.49-11.49,11.49c-1.61,1.61-1.61,4.22,0,5.82,1.61,1.61,4.22,1.61,5.82,0l14.39-14.39c1.61-1.61,1.61-4.22,0-5.82l-14.39-14.39Z"
-     id="path6"
      style="fill:#1d1d1b;fill-opacity:1" />
   <path
      class="cls-1"
