@@ -1,8 +1,8 @@
-import knpimi from '/svg/KNPIMI/Logo_KNPiMI.svg';
-import knpimi_text from '/svg/KNPIMI/Logo_KNPiMI_with_text.svg';
+import knpimi from '/svg/KNPIMI/Logo_KNPIMI.svg';
+import knpimi_text from '/svg/KNPIMI/Logo_KNPIMI_with_text.svg';
 
-import knpimi_w from '/svg/KNPIMI/Logo_KNPiMI_white.svg';
-import knpimi_w_text from '/svg/KNPIMI/Logo_KNPiMI_white_with_text.svg';
+import knpimi_w from '/svg/KNPIMI/Logo_KNPIMI_white.svg';
+import knpimi_w_text from '/svg/KNPIMI/Logo_KNPIMI_white_with_text.svg';
 
 import pkSygnet from '/svg/PK/PK_SYGNET_RGB.svg';
 import pkLogo from '/svg/PK/PK_short_RGB.svg';

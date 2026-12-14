@@ -107,7 +107,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Znak główny',
     description:
       'Główny znak koła z oficjalnym gradientem marki. Rekomendowany na jasne tła, do awatarów, ikon aplikacji oraz materiałów cyfrowych.',
-    baseName: 'Logo_KNPiMI',
+    baseName: 'Logo_KNPIMI',
     layout: 'sygnet',
     color: 'gradient',
     previewBg: 'light',
@@ -120,7 +120,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Wersja monochromatyczna',
     description:
       'Monochromatyczny wariant sygnetu w kolorze grafitowym (#1D1D1B). Dedykowany na jasne tła, do druku jednobarwnego, pieczątek oraz graweru.',
-    baseName: 'Logo_KNPiMI_black',
+    baseName: 'Logo_KNPIMI_black',
     layout: 'sygnet',
     color: 'dark',
     previewBg: 'light',
@@ -133,7 +133,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Wersja inwersyjna',
     description:
       'Monochromatyczny wariant sygnetu. Dedykowany na ciemne jednolite tła, fotografie oraz materiały o nasyconych barwach.',
-    baseName: 'Logo_KNPiMI_white',
+    baseName: 'Logo_KNPIMI_white',
     layout: 'sygnet',
     color: 'light',
     previewBg: 'dark',
@@ -146,7 +146,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp horyzontalny',
     description:
       'Kompletny znak z sygnetem i typografią w oficjalnym gradiencie marki. Podstawowa forma reprezentacyjna na jasne tła i dokumenty.',
-    baseName: 'Logo_KNPiMI_with_text',
+    baseName: 'Logo_KNPIMI_with_text',
     layout: 'horizontal',
     color: 'gradient',
     previewBg: 'light',
@@ -159,7 +159,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp horyzontalny (Mono)',
     description:
       'Jednobarwny logotyp horyzontalny w kolorze grafitowym (#1D1D1B). Przeznaczony do druku czarno-białego, dokumentów formalnych i jasnych materiałów bez gradientu.',
-    baseName: 'Logo_KNPiMI_black_with_text',
+    baseName: 'Logo_KNPIMI_black_with_text',
     layout: 'horizontal',
     color: 'dark',
     previewBg: 'light',
@@ -172,7 +172,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp horyzontalny (Inwersja)',
     description:
       'Kompletny znak z sygnetem i białą typografią (#FFFFFF). Dedykowany do stron w trybie nocnym, ciemnych slajdów i banerów.',
-    baseName: 'Logo_KNPiMI_white_with_text',
+    baseName: 'Logo_KNPIMI_white_with_text',
     layout: 'horizontal',
     color: 'light',
     previewBg: 'dark',
@@ -185,7 +185,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp wertykalny',
     description:
       'Pionowy, symetryczny układ znaku z sygnetem nad typografią w oficjalnym gradiencie marki. Idealny na plakaty, roll-upy, okładki oraz materiały o węższym formacie na jasnych tłach.',
-    baseName: 'Logo_KNPiMI_with_text_vertical',
+    baseName: 'Logo_KNPIMI_with_text_vertical',
     layout: 'symmetric',
     color: 'gradient',
     previewBg: 'light',
@@ -198,7 +198,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp wertykalny (Mono)',
     description:
       'Jednobarwny pionowy układ znaku w kolorze grafitowym (#1D1D1B). Przeznaczony do druku monochromatycznego, certyfikatów oraz jasnych materiałów bez gradientu.',
-    baseName: 'Logo_KNPiMI_black_with_text_vertical',
+    baseName: 'Logo_KNPIMI_black_with_text_vertical',
     layout: 'symmetric',
     color: 'dark',
     previewBg: 'light',
@@ -211,7 +211,7 @@ const logoAssets: LogoAsset[] = [
     category: 'Logotyp wertykalny (Inwersja)',
     description:
       'Pionowy układ znaku z sygnetem i białą typografią (#FFFFFF). Dedykowany do ciemnych plakatów, grafik w mediach społecznościowych oraz prezentacji.',
-    baseName: 'Logo_KNPiMI_white_with_text_vertical',
+    baseName: 'Logo_KNPIMI_white_with_text_vertical',
     layout: 'symmetric',
     color: 'light',
     previewBg: 'dark',

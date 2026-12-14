@@ -1,5 +1,5 @@
-import knpimi from '/svg/KNPIMI/Logo_KNPiMI.svg';
-import knpimi_w from '/svg/KNPIMI/Logo_KNPiMI_white.svg';
+import knpimi from '/svg/KNPIMI/Logo_KNPIMI.svg';
+import knpimi_w from '/svg/KNPIMI/Logo_KNPIMI_white.svg';
 
 import { useState } from 'react';
 import { createFileRoute, useLocation } from '@tanstack/react-router';
