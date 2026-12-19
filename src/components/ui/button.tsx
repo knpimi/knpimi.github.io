@@ -8,7 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-foreground/10 text-foreground dark:bg-primary dark:text-primary-foreground hover:bg-(image:--primary-button-gradient) hover:text-white dark:hover:text-white hover:shadow-[4px_-4px_15px_var(--primary-from),-4px_4px_15px_var(--primary-to)]',
+          'bg-foreground/10 bg-clip-border bg-origin-border text-foreground dark:bg-primary dark:text-primary-foreground hover:bg-(image:--primary-button-gradient) hover:text-white dark:hover:text-white hover:shadow-[4px_-4px_15px_var(--primary-from),-4px_4px_15px_var(--primary-to)]',
         outline:
           'border-border bg-input/30 hover:bg-input/50 hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground',
         secondary:
@@ -47,6 +47,8 @@ function Button({
   return (
     <ButtonPrimitive
       data-slot="button"
+      data-variant={variant}
+      data-size={size}
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
