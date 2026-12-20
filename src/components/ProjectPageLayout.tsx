@@ -77,6 +77,8 @@ export interface ProjectRepository {
 export interface ProjectVisual {
   id: string;
   src: string;
+  width?: number;
+  height?: number;
   alt: string;
   title: string;
   caption: string;
@@ -179,6 +181,9 @@ function HeroVisualPreview({
           <img
             src={activeVisual.src}
             alt={activeVisual.alt}
+            width={activeVisual.width}
+            height={activeVisual.height}
+            decoding="async"
             className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
           />
           <div
@@ -705,6 +710,10 @@ function ProjectVisualShowcase({
                     <img
                       src={visual.src}
                       alt={visual.alt}
+                      width={visual.width}
+                      height={visual.height}
+                      loading="lazy"
+                      decoding="async"
                       className="h-auto w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                     />
                   </button>
@@ -759,6 +768,10 @@ function ProjectVisualShowcase({
                     <img
                       src={visual.src}
                       alt={visual.alt}
+                      width={visual.width}
+                      height={visual.height}
+                      loading="lazy"
+                      decoding="async"
                       className="h-auto w-full rounded-xl object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                     />
                   </button>
@@ -814,6 +827,10 @@ function ProjectVisualShowcase({
                 <img
                   src={visual.src}
                   alt={visual.alt}
+                  width={visual.width}
+                  height={visual.height}
+                  loading="lazy"
+                  decoding="async"
                   className="mx-auto h-auto max-h-115 w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                 />
               </button>
@@ -1496,6 +1513,9 @@ export function ProjectPageLayout({ data }: { data: ProjectPageData }) {
                 <img
                   src={lightboxVisual.src}
                   alt={lightboxVisual.alt}
+                  width={lightboxVisual.width}
+                  height={lightboxVisual.height}
+                  decoding="async"
                   className="mx-auto max-h-[70dvh] w-auto max-w-full rounded-lg object-contain"
                 />
               </div>

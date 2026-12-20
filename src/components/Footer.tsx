@@ -137,12 +137,18 @@ const socials: Social[] = [
 ];
 
 // Moved to module scope so it's created once and reused across renders
+type PartnerLogo = {
+  src: string;
+  width: number;
+  height: number;
+};
+
 type Partner = {
   name: string;
   url: string;
   logos: {
-    light: string;
-    dark: string;
+    light: PartnerLogo;
+    dark: PartnerLogo;
   };
 };
 
@@ -150,17 +156,26 @@ const footerPartners: Partner[] = [
   {
     name: 'Politechnika Krakowska',
     url: 'https://www.pk.edu.pl',
-    logos: { light: LogoPK, dark: LogoPK_w },
+    logos: {
+      light: { src: LogoPK, width: 1691, height: 378 },
+      dark: { src: LogoPK_w, width: 1691, height: 378 },
+    },
   },
   {
     name: 'Wydział Mechaniczny PK',
     url: 'https://mech.pk.edu.pl/',
-    logos: { light: LogoWM, dark: LogoWM_w },
+    logos: {
+      light: { src: LogoWM, width: 1691, height: 378 },
+      dark: { src: LogoWM_w, width: 1691, height: 378 },
+    },
   },
   {
     name: 'Botland',
     url: 'https://botland.com.pl/',
-    logos: { light: LogoBotland, dark: LogoBotlandW },
+    logos: {
+      light: { src: LogoBotland, width: 288, height: 66 },
+      dark: { src: LogoBotlandW, width: 265, height: 61 },
+    },
   },
 ];
 
@@ -358,14 +373,22 @@ function PartnerCarousel() {
             >
               <div className="relative flex size-full items-center justify-center">
                 <img
-                  src={logos.light}
+                  src={logos.light.src}
                   alt={name}
+                  width={logos.light.width}
+                  height={logos.light.height}
+                  loading="lazy"
+                  decoding="async"
                   draggable={false}
                   className="max-h-full max-w-full h-auto w-auto object-contain opacity-100 transition-opacity duration-(--theme-transition-duration) ease-(--theme-transition-easing) dark:opacity-0"
                 />
                 <img
-                  src={logos.dark}
+                  src={logos.dark.src}
                   alt=""
+                  width={logos.dark.width}
+                  height={logos.dark.height}
+                  loading="lazy"
+                  decoding="async"
                   aria-hidden="true"
                   draggable={false}
                   className="absolute inset-0 m-auto max-h-full max-w-full h-auto w-auto object-contain opacity-0 transition-opacity duration-(--theme-transition-duration) ease-(--theme-transition-easing) dark:opacity-100"

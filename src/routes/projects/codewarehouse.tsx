@@ -114,7 +114,9 @@ function useCodeWarehouseData(): ProjectPageData {
     visuals: [
       {
         id: 'admin-ui',
-        src: '/projects/codewarehouse/admin-ui.png',
+        src: '/projects/codewarehouse/admin-ui.webp',
+        width: 1288,
+        height: 722,
         alt: t(
           'CodeWarehouse.visuals.adminUi.alt',
           'Makieta głównego interfejsu administratora CodeWarehouse z tabelą produktów, filtrami oraz szufladą edycji rekordu'
@@ -132,7 +134,9 @@ function useCodeWarehouseData(): ProjectPageData {
       },
       {
         id: 'scanner-ui',
-        src: '/projects/codewarehouse/scanner-ui.png',
+        src: '/projects/codewarehouse/scanner-ui.webp',
+        width: 348,
+        height: 727,
         alt: t(
           'CodeWarehouse.visuals.scannerUi.alt',
           'Makieta aplikacji mobilnej skanera kodów kreskowych CodeWarehouse z celownikiem kamery i przyciskiem latarki oraz wprowadzania ręcznego'
@@ -150,7 +154,9 @@ function useCodeWarehouseData(): ProjectPageData {
       },
       {
         id: 'system-flow',
-        src: '/projects/codewarehouse/system-flow.png',
+        src: '/projects/codewarehouse/system-flow.webp',
+        width: 2288,
+        height: 924,
         alt: t(
           'CodeWarehouse.visuals.systemFlow.alt',
           'Schemat działania systemu CodeWarehouse łączący logowanie kartą NFC lub hasłem, pracę na hali magazynowej i widok kierownika w biurze'
@@ -577,6 +583,10 @@ function CodeWarehouseVisualShowcase({
                 <img
                   src={adminVisual.src}
                   alt={adminVisual.alt}
+                  width={adminVisual.width}
+                  height={adminVisual.height}
+                  loading="lazy"
+                  decoding="async"
                   className="h-auto w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
                 />
               </button>
@@ -627,6 +637,10 @@ function CodeWarehouseVisualShowcase({
                 <img
                   src={scannerVisual.src}
                   alt={scannerVisual.alt}
+                  width={scannerVisual.width}
+                  height={scannerVisual.height}
+                  loading="lazy"
+                  decoding="async"
                   className="h-auto w-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
                 />
               </button>
@@ -691,6 +705,10 @@ function CodeWarehouseSystemFlow({
               <img
                 src={flowVisual.src}
                 alt={flowVisual.alt}
+                width={flowVisual.width}
+                height={flowVisual.height}
+                loading="lazy"
+                decoding="async"
                 className="mx-auto h-auto max-h-115 w-full object-contain transition-transform duration-300 group-hover:scale-[1.01]"
               />
             </button>
@@ -1009,6 +1027,9 @@ function CodeWarehouseLightbox({
               <img
                 src={visual.src}
                 alt={visual.alt}
+                width={visual.width}
+                height={visual.height}
+                decoding="async"
                 className="mx-auto max-h-[70dvh] w-auto max-w-full object-contain"
               />
             </div>

@@ -200,6 +200,9 @@ function MobileNav({
                 <img
                   src={actualTheme === 'dark' ? knpimi_w : knpimi}
                   alt=""
+                  width={425}
+                  height={425}
+                  decoding="async"
                   className="h-9 w-auto"
                 />
               </Link>
@@ -579,6 +582,9 @@ export default function Header() {
             <img
               src={currentPkLogo}
               alt=""
+              width={isMobile ? 425 : 961}
+              height={425}
+              decoding="async"
               className={
                 isMobile ? 'h-24 w-auto' : 'h-15 xl:h-18 2xl:h-24 w-auto'
               }
@@ -591,6 +597,9 @@ export default function Header() {
                 srcSet={currentLogo}
                 src={currentLogo}
                 alt={t('Header.logoAlt', 'KNPiMI Logo')}
+                width={isMobile ? 425 : 1575}
+                height={425}
+                decoding="async"
                 className={
                   isMobile ? 'h-24 w-auto' : 'h-15 xl:h-18 2xl:h-24 w-auto'
                 }

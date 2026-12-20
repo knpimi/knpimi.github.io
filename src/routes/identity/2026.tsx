@@ -617,6 +617,7 @@ function LogoShowcaseSection({
                     alt={singleAsset.name}
                     width={singleAsset.intrinsicWidth}
                     height={singleAsset.intrinsicHeight}
+                    decoding="async"
                     className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset, 'showcase-single')}`}
                   />
                 </div>
@@ -662,6 +663,8 @@ function LogoShowcaseSection({
                             alt={asset.name}
                             width={asset.intrinsicWidth}
                             height={asset.intrinsicHeight}
+                            loading="lazy"
+                            decoding="async"
                             className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset, 'showcase-strip')}`}
                           />
                           <span
@@ -1214,6 +1217,8 @@ function LogoAssetsSection({
                     alt={asset.name}
                     width={asset.intrinsicWidth}
                     height={asset.intrinsicHeight}
+                    loading="lazy"
+                    decoding="async"
                     className={`object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.04] ${getLogoImageSizing(asset, 'masonry')}`}
                   />
                 </div>
@@ -1624,6 +1629,8 @@ function AnatomySection() {
                       alt={brand.emblemTitlePl}
                       width={425}
                       height={425}
+                      loading="lazy"
+                      decoding="async"
                       className="size-14 shrink-0 object-contain"
                     />
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-1 font-mono text-[11px] font-medium">

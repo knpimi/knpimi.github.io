@@ -266,6 +266,10 @@ export function ContactPage() {
                         <img
                           src={actualTheme === 'dark' ? knpimi_w : knpimi}
                           alt=""
+                          width={425}
+                          height={425}
+                          loading="lazy"
+                          decoding="async"
                           className="h-full w-auto"
                         />
                       </div>
