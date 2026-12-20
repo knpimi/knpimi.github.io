@@ -508,9 +508,13 @@ export default function Header() {
 
   const ref = useRef(null);
 
-  const { isMobile, isScrolled } = useScrollAndWidth(ref, 'hero-section', 1024);
   const location = useLocation().pathname;
   const isIndex = location === '/';
+  const { isMobile, isScrolled } = useScrollAndWidth(
+    ref,
+    isIndex ? 'hero-section' : undefined,
+    1024
+  );
 
   // i18next-instrument-ignore-next-line
   const stateString = `${actualTheme === 'light' ? '0' : '1'}${Number(isIndex)}${Number(isMobile)}${Number(isScrolled)}`;
