@@ -19,7 +19,11 @@ export interface CalendarEventData {
 }
 
 export type CalendarApp =
-  'google' | 'apple' | 'outlook-live' | 'outlook-office' | 'other';
+  | 'google'
+  | 'apple'
+  | 'outlook-live'
+  | 'outlook-office'
+  | 'other';
 
 export interface CalendarTargets {
   singular: {
