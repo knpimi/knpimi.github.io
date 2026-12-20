@@ -22,7 +22,15 @@ import { Link } from '@tanstack/react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card.tsx';
 //import { useScrollAndWidth } from '@/lib/useScrollAndWidth.tsx';
 import { useTranslation } from 'react-i18next';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -38,6 +46,21 @@ const MAP_CONTAINER_CLASS = 'absolute size-full inset-0 rounded-xl';
 const MAP_PLACEHOLDER = (
   <div className={`${MAP_CONTAINER_CLASS} bg-muted/60`} aria-hidden="true" />
 );
+
+class FooterMapErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
 
 function LazyFooterMap() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -66,9 +89,11 @@ function LazyFooterMap() {
   return (
     <div ref={sentinelRef} className={MAP_CONTAINER_CLASS}>
       {shouldLoad ? (
-        <Suspense fallback={MAP_PLACEHOLDER}>
-          <FooterMap className={MAP_CONTAINER_CLASS} />
-        </Suspense>
+        <FooterMapErrorBoundary fallback={MAP_PLACEHOLDER}>
+          <Suspense fallback={MAP_PLACEHOLDER}>
+            <FooterMap className={MAP_CONTAINER_CLASS} />
+          </Suspense>
+        </FooterMapErrorBoundary>
       ) : (
         MAP_PLACEHOLDER
       )}

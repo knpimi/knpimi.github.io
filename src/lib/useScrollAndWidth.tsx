@@ -33,6 +33,7 @@ export function useScrollAndWidth(
     let mutationObserver: MutationObserver | null = null;
     let observedTarget: Element | null = null;
     let lastHeaderHeight = -1;
+    let lastViewportHeight = -1;
 
     const readHeaderHeight = () => {
       const header = headerRef.current;
@@ -41,51 +42,75 @@ export function useScrollAndWidth(
 
     const setupIntersectionObserver = (
       target: Element,
-      headerHeight: number
+      headerHeight: number,
+      viewportHeight: number
     ) => {
       if (typeof IntersectionObserver === 'undefined') return;
 
       intersectionObserver?.disconnect();
       lastHeaderHeight = headerHeight;
+      lastViewportHeight = viewportHeight;
+
+      // Shrink the root to the header strip [0, headerHeight] so crossing the
+      // sticky header bottom flips intersection regardless of target height.
+      const effectiveBand = Math.max(1, headerHeight);
+      const bottomMargin = Math.max(0, viewportHeight - effectiveBand);
 
       intersectionObserver = new IntersectionObserver(
         (entries) => {
           const entry = entries[entries.length - 1];
           if (!entry) return;
-          const rootTop = entry.rootBounds
-            ? entry.rootBounds.top
-            : headerHeight;
-          const nextScrolled = entry.boundingClientRect.top <= rootTop;
+          const nextScrolled = entry.boundingClientRect.top <= headerHeight;
           setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
         },
         {
-          rootMargin: `-${headerHeight}px 0px 0px 0px`,
-          threshold: [0, 1],
+          rootMargin: `0px 0px -${bottomMargin}px 0px`,
+          threshold: 0,
         }
       );
 
       intersectionObserver.observe(target);
     };
 
+    const handleViewportResize = () => {
+      if (!observedTarget) return;
+      const nextViewportHeight = window.innerHeight;
+      if (nextViewportHeight !== lastViewportHeight) {
+        setupIntersectionObserver(
+          observedTarget,
+          lastHeaderHeight,
+          nextViewportHeight
+        );
+      }
+    };
+
     const observeTarget = (target: Element) => {
       observedTarget = target;
-      setupIntersectionObserver(target, readHeaderHeight());
-
       const header = headerRef.current;
+      setupIntersectionObserver(target, readHeaderHeight(), window.innerHeight);
+
       if (header && typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver((entries) => {
           if (!observedTarget) return;
           const blockSize = entries[0]?.borderBoxSize?.[0]?.blockSize;
-          const nextHeight =
+          const nextHeaderHeight =
             typeof blockSize === 'number'
               ? Math.ceil(blockSize)
               : readHeaderHeight();
-          if (nextHeight !== lastHeaderHeight) {
-            setupIntersectionObserver(observedTarget, nextHeight);
+          if (nextHeaderHeight !== lastHeaderHeight) {
+            setupIntersectionObserver(
+              observedTarget,
+              nextHeaderHeight,
+              window.innerHeight
+            );
           }
         });
         resizeObserver.observe(header);
       }
+
+      window.addEventListener('resize', handleViewportResize, {
+        passive: true,
+      });
     };
 
     const initialTarget = document.getElementById(targetId);
@@ -106,6 +131,7 @@ export function useScrollAndWidth(
     }
 
     return () => {
+      window.removeEventListener('resize', handleViewportResize);
       intersectionObserver?.disconnect();
       resizeObserver?.disconnect();
       mutationObserver?.disconnect();
