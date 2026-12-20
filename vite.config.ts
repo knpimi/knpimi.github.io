@@ -16,7 +16,9 @@ export default defineConfig(({ mode }) => {
   // 2. Return your configuration object
   return {
     plugins: [
-      tanstackRouter(),
+      // Split each route's component into its own chunk so visitors only
+      // download the code for the page they are on.
+      tanstackRouter({ target: 'react', autoCodeSplitting: true }),
       react(),
       tailwindcss(),
       {
