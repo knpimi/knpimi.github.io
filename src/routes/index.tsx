@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { Route as AboutRoute } from './about.tsx';
-import { Route as SectionsRoute } from './sections.tsx';
-import { Route as ProjectsRoute } from './projects.tsx';
-import { Route as ContactRoute } from './contact.tsx';
 import { Hello } from '../components/Hello.tsx';
 import { extractTranslation } from '../lib/extractTranslation.tsx';
-import { Route as ScheduleRoute } from '@/routes/schedule.tsx';
+import { AboutPage } from '@/components/pages/AboutPage.tsx';
+import { SectionsPage } from '@/components/pages/SectionsPage.tsx';
+import { ProjectsPage } from '@/components/pages/ProjectsPage.tsx';
+import { ContactPage } from '@/components/pages/ContactPage.tsx';
+import { SchedulePage } from '@/components/pages/SchedulePage.tsx';
 
 export const Route = createFileRoute('/')({
   component: RouteComponent,
@@ -16,23 +16,17 @@ export const Route = createFileRoute('/')({
   },
 });
 
-const About = AboutRoute.options.component!;
-const Sections = SectionsRoute.options.component!;
-const Projects = ProjectsRoute.options.component!;
-const Contact = ContactRoute.options.component!;
-const Schedule = ScheduleRoute.options.component!;
-
 function RouteComponent() {
   //       <Partners />
 
   return (
     <>
       <Hello />
-      <Schedule />
-      <About />
-      <Sections />
-      <Projects />
-      <Contact />
+      <SchedulePage />
+      <AboutPage />
+      <SectionsPage />
+      <ProjectsPage />
+      <ContactPage />
     </>
   );
 }

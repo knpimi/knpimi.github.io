@@ -58,13 +58,14 @@ const Typewriter = ({
 
   return (
     <h1
+      id={'hero-section'}
       lang={normalizeLanguage(language)}
       className={
         'min-w-0 w-4/5 sm:w-3/4 lg:w-2/3 ml-[10dvw] text-[clamp(2rem,7.5vw,8rem)] leading-[1.1] text-balance wrap-break-word text-white'
       }
       aria-label={fullText}
     >
-      <span className={cn(className)} id={'hero-section'} aria-hidden="true">
+      <span className={cn(className)} aria-hidden="true">
         {textState.visible}
       </span>
       <span

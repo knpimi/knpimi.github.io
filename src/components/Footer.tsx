@@ -21,13 +21,16 @@ import {
 import { Link } from '@tanstack/react-router';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card.tsx';
 //import { useScrollAndWidth } from '@/lib/useScrollAndWidth.tsx';
-import i18next from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useRef, useState } from 'react';
-import { useTheme } from '@/components/theme-provider.tsx';
-import { Map, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import {
+  Component,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Carousel,
   CarouselContent,
@@ -35,7 +38,68 @@ import {
   useCarousel,
 } from '@/components/ui/carousel.tsx';
 
-setWorkerUrl(workerUrl);
+// MapLibre (~1 MB of JS + CSS, a WebGL context and tile requests) is only
+// loaded once the footer map is about to scroll into view.
+const FooterMap = lazy(() => import('./FooterMap.tsx'));
+
+const MAP_CONTAINER_CLASS = 'absolute size-full inset-0 rounded-xl';
+const MAP_PLACEHOLDER = (
+  <div className={`${MAP_CONTAINER_CLASS} bg-muted/60`} aria-hidden="true" />
+);
+
+class FooterMapErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
+function LazyFooterMap() {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  // Without IntersectionObserver support, just load the map right away.
+  const [shouldLoad, setShouldLoad] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || shouldLoad) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setShouldLoad(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '300px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [shouldLoad]);
+
+  return (
+    <div ref={sentinelRef} className={MAP_CONTAINER_CLASS}>
+      {shouldLoad ? (
+        <FooterMapErrorBoundary fallback={MAP_PLACEHOLDER}>
+          <Suspense fallback={MAP_PLACEHOLDER}>
+            <FooterMap className={MAP_CONTAINER_CLASS} />
+          </Suspense>
+        </FooterMapErrorBoundary>
+      ) : (
+        MAP_PLACEHOLDER
+      )}
+    </div>
+  );
+}
 
 function MatrixIcon({ className }: { className?: string }) {
   return (
@@ -97,22 +161,19 @@ const socials: Social[] = [
   },
 ];
 
-const lightStyle =
-  'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
-const darkStyle =
-  'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json';
-const coords = [50.076039972227136, 19.99445118155016].toReversed() as [
-  number,
-  number,
-];
-
 // Moved to module scope so it's created once and reused across renders
+type PartnerLogo = {
+  src: string;
+  width: number;
+  height: number;
+};
+
 type Partner = {
   name: string;
   url: string;
   logos: {
-    light: string;
-    dark: string;
+    light: PartnerLogo;
+    dark: PartnerLogo;
   };
 };
 
@@ -120,17 +181,26 @@ const footerPartners: Partner[] = [
   {
     name: 'Politechnika Krakowska',
     url: 'https://www.pk.edu.pl',
-    logos: { light: LogoPK, dark: LogoPK_w },
+    logos: {
+      light: { src: LogoPK, width: 1691, height: 378 },
+      dark: { src: LogoPK_w, width: 1691, height: 378 },
+    },
   },
   {
     name: 'Wydział Mechaniczny PK',
     url: 'https://mech.pk.edu.pl/',
-    logos: { light: LogoWM, dark: LogoWM_w },
+    logos: {
+      light: { src: LogoWM, width: 1691, height: 378 },
+      dark: { src: LogoWM_w, width: 1691, height: 378 },
+    },
   },
   {
     name: 'Botland',
     url: 'https://botland.com.pl/',
-    logos: { light: LogoBotland, dark: LogoBotlandW },
+    logos: {
+      light: { src: LogoBotland, width: 288, height: 66 },
+      dark: { src: LogoBotlandW, width: 265, height: 61 },
+    },
   },
 ];
 
@@ -328,14 +398,22 @@ function PartnerCarousel() {
             >
               <div className="relative flex size-full items-center justify-center">
                 <img
-                  src={logos.light}
+                  src={logos.light.src}
                   alt={name}
+                  width={logos.light.width}
+                  height={logos.light.height}
+                  loading="lazy"
+                  decoding="async"
                   draggable={false}
                   className="max-h-full max-w-full h-auto w-auto object-contain opacity-100 transition-opacity duration-(--theme-transition-duration) ease-(--theme-transition-easing) dark:opacity-0"
                 />
                 <img
-                  src={logos.dark}
+                  src={logos.dark.src}
                   alt=""
+                  width={logos.dark.width}
+                  height={logos.dark.height}
+                  loading="lazy"
+                  decoding="async"
                   aria-hidden="true"
                   draggable={false}
                   className="absolute inset-0 m-auto max-h-full max-w-full h-auto w-auto object-contain opacity-0 transition-opacity duration-(--theme-transition-duration) ease-(--theme-transition-easing) dark:opacity-100"
@@ -355,126 +433,8 @@ function PartnerCarousel() {
 }
 
 export default function Footer() {
-  const { actualTheme } = useTheme();
-
   const { t } = useTranslation();
   // const { isMobile } = useScrollAndWidth(useRef(null), '', 1024);
-
-  const mapContainerRef = useRef<HTMLDivElement | null>(null);
-  const mapInstanceRef = useRef<Map | null>(null);
-  const initialThemeRef = useRef(actualTheme);
-  const appliedMapThemeRef = useRef(actualTheme);
-
-  useEffect(() => {
-    if (!mapContainerRef.current) return;
-
-    // Check if container has valid size (width > 0 && height > 0)
-    const rect = mapContainerRef.current.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) {
-      console.warn(
-        'Map container has no dimensions. WebGL context might be lost.'
-      );
-      return;
-    }
-
-    const map = new Map({
-      container: mapContainerRef.current,
-      style: initialThemeRef.current === 'dark' ? darkStyle : lightStyle,
-      center: coords,
-      zoom: 12,
-    });
-    mapInstanceRef.current = map;
-
-    map.addControl(new NavigationControl(), 'top-right');
-    const marker = new Marker().setLngLat(coords).addTo(map);
-
-    const markerEl = marker.getElement();
-    markerEl.style.cursor = 'pointer';
-    markerEl.setAttribute('role', 'button');
-    markerEl.setAttribute('tabindex', '0');
-    markerEl.setAttribute(
-      'aria-label',
-      i18next.t(
-        'Footer.mapMarkerLabel',
-        'Otwórz trasę do Politechniki Krakowskiej w mapach (otwiera się w nowej karcie)'
-      )
-    );
-
-    const handleMarkerClick = () => {
-      const win = window as Window & {
-        opera?: string;
-        MSStream?: unknown;
-      };
-
-      // coords[1] is Lat, coords[0] is Lng because of your .toReversed() array
-      const lat = coords[1];
-      const lng = coords[0];
-      const userAgent =
-        navigator.userAgent || navigator.vendor || win.opera || '';
-
-      // 1. iOS Detection -> Apple Maps
-      if (/iPad|iPhone|iPod/.test(userAgent) && !win.MSStream) {
-        window.open(
-          `https://maps.apple.com/?daddr=${lat},${lng}&dirflg=d`,
-          '_blank',
-          'noopener,noreferrer'
-        );
-      }
-      // 2. Android Detection -> OS App Chooser (Google Maps, Waze, etc.)
-      else if (/android/i.test(userAgent)) {
-        window.open(
-          `geo:${lat},${lng}?q=${lat},${lng}(Politechnika+Krakowska)`,
-          '_blank',
-          'noopener,noreferrer'
-        );
-      }
-      // 3. Fallback (Desktop/Other) -> Google Maps Web
-      else {
-        window.open(
-          `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`,
-          '_blank',
-          'noopener,noreferrer'
-        );
-      }
-    };
-
-    const handleMarkerKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        handleMarkerClick();
-      }
-    };
-
-    markerEl.addEventListener('click', handleMarkerClick);
-    markerEl.addEventListener('keydown', handleMarkerKeyDown);
-
-    return () => {
-      markerEl.removeEventListener('click', handleMarkerClick);
-      markerEl.removeEventListener('keydown', handleMarkerKeyDown);
-      map.remove();
-      mapInstanceRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    const map = mapInstanceRef.current;
-    if (!map || appliedMapThemeRef.current === actualTheme) return;
-
-    appliedMapThemeRef.current = actualTheme;
-    const newStyle = actualTheme === 'dark' ? darkStyle : lightStyle;
-    const updateStyle = () => {
-      map.setStyle(newStyle);
-    };
-
-    if (map.isStyleLoaded()) {
-      updateStyle();
-    } else {
-      map.once('load', updateStyle);
-      return () => {
-        map.off('load', updateStyle);
-      };
-    }
-  }, [actualTheme]);
 
   return (
     <footer
@@ -523,14 +483,15 @@ export default function Footer() {
         </Card>
         <div className="relative min-h-64 min-w-0">
           <div
-            ref={mapContainerRef}
             role="region"
             aria-label={t(
               'Footer.mapLabel',
               'Mapa lokalizacji Politechniki Krakowskiej, al. Jana Pawła II 37, Kraków'
             )}
             className="absolute size-full inset-0 rounded-xl"
-          />
+          >
+            <LazyFooterMap />
+          </div>
         </div>
         <Card className="bg-background w-full min-w-0 justify-center">
           <CardContent className="flex w-full flex-col items-center justify-center px-4 sm:px-6">

@@ -1,6 +1,7 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   RiAppleFill,
   RiArrowRightLine,
@@ -19,7 +20,7 @@ import {
   RiTimeLine,
 } from '@remixicon/react';
 
-import { matchSectionByCalendarName } from '@/lib/sections.ts';
+import { matchSectionByCalendarName, type Section } from '@/lib/sections.ts';
 import { cn } from '@/lib/utils';
 import {
   extractLocation,
@@ -30,12 +31,16 @@ import {
   useCalendarLinks,
   type ActionMode,
   type CalendarApp,
+  type CalendarTargets,
   type EventType,
 } from '@/lib/useCalendarLinks.tsx';
-import { CalendarActionButton } from '@/components/ScheduleCalendarDialog.tsx';
+import {
+  EventCalendarButtonGroup,
+  EventProgressBar,
+  OngoingEventBadge,
+} from '@/components/ScheduleEventShared.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
 import { Button } from '@/components/ui/button.tsx';
-import { ButtonGroup } from '@/components/ui/button-group.tsx';
 import {
   Dialog,
   DialogContent,
@@ -43,19 +48,24 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog.tsx';
-import { Progress } from '@/components/ui/progress.tsx';
 import { Separator } from '@/components/ui/separator.tsx';
 
 const URL_REGEX = /(https?:\/\/[^\s<]+)/g;
 
-function renderDescriptionWithLinks(description: string) {
+function renderDescriptionWithLinks(description: string): ReactNode[] {
   const parts = description.split(URL_REGEX);
-  return parts.map((part, index) => {
+  const linkOccurrences = new Map<string, number>();
+  const nodes: ReactNode[] = [];
+
+  for (const part of parts) {
+    if (!part) continue;
     if (/^https?:\/\//.test(part)) {
       const trimmed = part.replace(/[.,;:!?)]+$/, '');
       const trailing = part.slice(trimmed.length);
-      return (
-        <Fragment key={`${trimmed}-${index}`}>
+      const occurrence = (linkOccurrences.get(trimmed) ?? 0) + 1;
+      linkOccurrences.set(trimmed, occurrence);
+      nodes.push(
+        <Fragment key={`${trimmed}#${occurrence}`}>
           <a
             href={trimmed}
             target="_blank"
@@ -67,9 +77,106 @@ function renderDescriptionWithLinks(description: string) {
           {trailing}
         </Fragment>
       );
+    } else {
+      nodes.push(part);
     }
-    return <Fragment key={index}>{part}</Fragment>;
-  });
+  }
+
+  return nodes;
+}
+
+function formatDurationLabel(
+  durationParts: ReturnType<typeof getEventDurationParts>,
+  t: TFunction
+): string {
+  if (!durationParts) return '';
+  const segments: string[] = [];
+  if (durationParts.days > 0) {
+    segments.push(
+      t('Schedule.eventDialog.durationDays', '{{count}} d', {
+        count: durationParts.days,
+      })
+    );
+  }
+  if (durationParts.hours > 0) {
+    segments.push(
+      t('Schedule.eventDialog.durationHours', '{{count}} h', {
+        count: durationParts.hours,
+      })
+    );
+  }
+  if (durationParts.minutes > 0 || segments.length === 0) {
+    segments.push(
+      t('Schedule.eventDialog.durationMinutes', '{{count}} min', {
+        count: durationParts.minutes,
+      })
+    );
+  }
+  return segments.join(' ');
+}
+
+interface DirectCalendarLinkItem {
+  id: string;
+  href: string;
+  icon: typeof RiGoogleFill;
+  label: string;
+  external: boolean;
+}
+
+function getDirectCalendarLinks(
+  targets: CalendarTargets,
+  t: TFunction
+): DirectCalendarLinkItem[] {
+  const candidates: Array<
+    Omit<DirectCalendarLinkItem, 'href'> & { href: string }
+  > = [
+    {
+      id: 'google-singular',
+      href: targets.singular.googleUrl,
+      icon: RiGoogleFill,
+      label: t('Schedule.eventDialog.addToGoogle', 'Dodaj do Google Calendar'),
+      external: true,
+    },
+    {
+      id: 'outlook-live',
+      href: targets.singular.outlookLiveUrl,
+      icon: RiMicrosoftFill,
+      label: t('Schedule.eventDialog.addToOutlookLive', 'Dodaj do Outlook.com'),
+      external: true,
+    },
+    {
+      id: 'outlook-office',
+      href: targets.singular.outlookOfficeUrl,
+      icon: RiMicrosoftFill,
+      label: t(
+        'Schedule.eventDialog.addToOutlookOffice',
+        'Dodaj do Outlook 365'
+      ),
+      external: true,
+    },
+    {
+      id: 'google-subscribe',
+      href: targets.subscribe.googleUrl,
+      icon: RiGoogleFill,
+      label: t(
+        'Schedule.eventDialog.subscribeGoogle',
+        'Subskrybuj w Google Calendar'
+      ),
+      external: true,
+    },
+    {
+      id: 'webcal-subscribe',
+      href: targets.subscribe.webcalUrl,
+      icon: RiAppleFill,
+      label: t(
+        'Schedule.eventDialog.subscribeWebcal',
+        'Subskrybuj przez webcal://'
+      ),
+      external: false,
+    },
+  ];
+
+  return candidates.filter((item) => Boolean(item.href));
 }
 
 function CopyableCodeRow({
@@ -175,6 +282,376 @@ export function EventDetailDialog({
   );
 }
 
+function EventStatusBadge({
+  eventProgress,
+  isPast,
+  matchedSection,
+}: {
+  eventProgress: number | null;
+  isPast: boolean;
+  matchedSection: Section | undefined;
+}) {
+  const { t } = useTranslation();
+
+  if (eventProgress !== null) {
+    return (
+      <OngoingEventBadge
+        progress={eventProgress}
+        matchedSection={matchedSection}
+        showPercent
+        className="py-1"
+      />
+    );
+  }
+
+  return (
+    <Badge variant="secondary" className="px-2.5 py-1 text-xs">
+      {isPast
+        ? t('Schedule.eventDialog.statusPast', 'Zakończone')
+        : t('Schedule.eventDialog.statusUpcoming', 'Nadchodzące')}
+    </Badge>
+  );
+}
+
+function EventDetailHeader({
+  event,
+  matchedSection,
+  eventProgress,
+  isPast,
+  dateLabel,
+  timeLabel,
+}: {
+  event: EventType;
+  matchedSection: Section | undefined;
+  eventProgress: number | null;
+  isPast: boolean;
+  dateLabel: string;
+  timeLabel: string;
+}) {
+  const SectionIcon = matchedSection?.icon;
+
+  return (
+    <DialogHeader className="gap-3 pr-10">
+      <div className="flex flex-wrap items-center gap-2">
+        {matchedSection && (
+          <Badge
+            variant="secondary"
+            className={cn(
+              'px-3 py-1 text-sm font-medium',
+              matchedSection.colors.badge
+            )}
+          >
+            {SectionIcon && (
+              <SectionIcon aria-hidden="true" className="mr-1.5 size-4" />
+            )}
+            {matchedSection.title}
+          </Badge>
+        )}
+
+        {event.calendarName && (
+          <Badge variant="outline" className="px-3 py-1 text-xs font-medium">
+            <RiCalendar2Line aria-hidden="true" className="mr-1.5 size-3.5" />
+            {event.calendarName}
+          </Badge>
+        )}
+
+        <EventStatusBadge
+          eventProgress={eventProgress}
+          isPast={isPast}
+          matchedSection={matchedSection}
+        />
+      </div>
+
+      <DialogTitle className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
+        {event.title}
+      </DialogTitle>
+
+      <DialogDescription className="text-sm text-muted-foreground sm:text-base">
+        {dateLabel} · {timeLabel}
+      </DialogDescription>
+    </DialogHeader>
+  );
+}
+
+function EventMetadataCard({
+  icon: Icon,
+  iconClassName,
+  label,
+  value,
+  className,
+}: {
+  icon: typeof RiCalendarEventLine;
+  iconClassName: string;
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-2xl border border-border/60 bg-muted/40 p-4',
+        className
+      )}
+    >
+      <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+        <Icon aria-hidden="true" className={cn('size-4', iconClassName)} />
+        <span>{label}</span>
+      </div>
+      <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
+    </div>
+  );
+}
+
+function EventMetadataGrid({
+  startFull,
+  endFull,
+  durationLabel,
+  calendarName,
+  location,
+  accentIconClass,
+}: {
+  startFull: string;
+  endFull: string;
+  durationLabel: string;
+  calendarName: string;
+  location: string;
+  accentIconClass: string;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <EventMetadataCard
+        icon={RiCalendarEventLine}
+        iconClassName={accentIconClass}
+        label={t('Schedule.eventDialog.startLabel', 'Początek')}
+        value={startFull}
+      />
+      <EventMetadataCard
+        icon={RiCalendarCheckLine}
+        iconClassName={accentIconClass}
+        label={t('Schedule.eventDialog.endLabel', 'Koniec')}
+        value={endFull}
+      />
+      {durationLabel && (
+        <EventMetadataCard
+          icon={RiHourglassLine}
+          iconClassName={accentIconClass}
+          label={t('Schedule.eventDialog.durationLabel', 'Czas trwania')}
+          value={durationLabel}
+        />
+      )}
+      {calendarName && (
+        <EventMetadataCard
+          icon={RiCalendar2Line}
+          iconClassName={accentIconClass}
+          label={t('Schedule.eventDialog.calendarLabel', 'Kalendarz')}
+          value={calendarName}
+        />
+      )}
+      {location && (
+        <EventMetadataCard
+          icon={RiMapPinLine}
+          iconClassName={accentIconClass}
+          label={t('Schedule.eventDialog.locationLabel', 'Lokalizacja')}
+          value={location}
+          className="sm:col-span-2 lg:col-span-2"
+        />
+      )}
+      <EventMetadataCard
+        icon={RiTimeLine}
+        iconClassName={accentIconClass}
+        label={t('Schedule.eventDialog.timezoneLabel', 'Strefa czasowa')}
+        value="Europe/Warsaw"
+      />
+    </div>
+  );
+}
+
+function EventDescriptionSection({ description }: { description?: string }) {
+  const { t } = useTranslation();
+  const hasDescription = Boolean(description?.trim());
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border/60 bg-muted/30 p-5 sm:p-6">
+      <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+        {t('Schedule.eventDialog.descriptionLabel', 'Opis spotkania')}
+      </h2>
+      {hasDescription ? (
+        <p className="text-base leading-relaxed whitespace-pre-line text-foreground">
+          {renderDescriptionWithLinks(description!)}
+        </p>
+      ) : (
+        <p className="text-sm text-muted-foreground italic">
+          {t(
+            'Schedule.eventDialog.noDescription',
+            'Brak dodatkowego opisu dla tego spotkania.'
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function CalendarDirectLink({
+  href,
+  icon: Icon,
+  label,
+  external,
+}: {
+  href: string;
+  icon: typeof RiGoogleFill;
+  label: string;
+  external: boolean;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <a
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+      className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
+    >
+      <span className="flex items-center gap-2.5">
+        <Icon aria-hidden="true" className="size-4 shrink-0" />
+        <span>{label}</span>
+      </span>
+      <RiArrowRightUpLine
+        aria-hidden="true"
+        className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+      />
+      {external && (
+        <span className="sr-only">
+          {' '}
+          ({t('Common.opensInNewTab', 'otwiera się w nowej karcie')})
+        </span>
+      )}
+    </a>
+  );
+}
+
+function EventDirectLinksSection({
+  event,
+  targets,
+}: {
+  event: EventType;
+  targets: CalendarTargets;
+}) {
+  const { t } = useTranslation();
+  const directLinks = getDirectCalendarLinks(targets, t);
+  const googleSingularLink = directLinks.find(
+    (item) => item.id === 'google-singular'
+  );
+  const otherLinks = directLinks.filter(
+    (item) => item.id !== 'google-singular'
+  );
+  const hasValidTimestamps =
+    !Number.isNaN(event.start.getTime()) && !Number.isNaN(event.end.getTime());
+
+  return (
+    <div className="space-y-4">
+      <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
+        {t(
+          'Schedule.eventDialog.linksLabel',
+          'Bezpośrednie linki do kalendarzy'
+        )}
+      </h2>
+
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {googleSingularLink && (
+          <CalendarDirectLink
+            href={googleSingularLink.href}
+            icon={googleSingularLink.icon}
+            label={googleSingularLink.label}
+            external={googleSingularLink.external}
+          />
+        )}
+
+        <button
+          type="button"
+          onClick={targets.singular.downloadIcs}
+          className="group flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-muted"
+        >
+          <span className="flex items-center gap-2.5">
+            <RiDownload2Line aria-hidden="true" className="size-4 shrink-0" />
+            <span>
+              {t(
+                'Schedule.eventDialog.downloadIcs',
+                'Pobierz plik wydarzenia (.ics)'
+              )}
+            </span>
+          </span>
+          <RiDownload2Line
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        </button>
+
+        {otherLinks.map((item) => (
+          <CalendarDirectLink
+            key={item.id}
+            href={item.href}
+            icon={item.icon}
+            label={item.label}
+            external={item.external}
+          />
+        ))}
+      </div>
+
+      <div className="grid gap-3 pt-1 sm:grid-cols-2">
+        {targets.subscribe.httpsFeedUrl && (
+          <CopyableCodeRow
+            label={t(
+              'Schedule.eventDialog.icalFeedLabel',
+              'Adres kanału iCal (.ics)'
+            )}
+            value={targets.subscribe.httpsFeedUrl}
+            copyLabel={t('Schedule.calendarDialog.copy', 'Kopiuj')}
+            copiedLabel={t('Schedule.calendarDialog.copied', 'Skopiowano')}
+            copiedAnnouncement={t(
+              'Schedule.calendarDialog.copiedAnnouncement',
+              'Skopiowano adres kalendarza do schowka'
+            )}
+          />
+        )}
+
+        {event.id && (
+          <CopyableCodeRow
+            label={t('Schedule.eventDialog.eventIdLabel', 'ID wydarzenia')}
+            value={event.id}
+            copyLabel={t('Schedule.calendarDialog.copy', 'Kopiuj')}
+            copiedLabel={t('Schedule.calendarDialog.copied', 'Skopiowano')}
+            copiedAnnouncement={t(
+              'Schedule.eventDialog.copiedIdAnnouncement',
+              'Skopiowano ID wydarzenia do schowka'
+            )}
+          />
+        )}
+      </div>
+
+      {hasValidTimestamps && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground">
+          <span className="inline-flex items-center gap-1 font-mono">
+            <RiHashtag aria-hidden="true" className="size-3.5" />
+            <span>
+              {t('Schedule.eventDialog.rawStart', 'Start (ISO):')}{' '}
+              {event.start.toISOString()}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 font-mono">
+            <RiHashtag aria-hidden="true" className="size-3.5" />
+            <span>
+              {t('Schedule.eventDialog.rawEnd', 'Koniec (ISO):')}{' '}
+              {event.end.toISOString()}
+            </span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function EventDetailDialogBody({
   event,
   preferredApp,
@@ -188,79 +665,20 @@ function EventDetailDialogBody({
   onClose: () => void;
   onRequestAppChoice: (event: EventType, mode: ActionMode) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const targets = useCalendarLinks(event);
   const matchedSection = matchSectionByCalendarName(event.calendarName);
-  const SectionIcon = matchedSection?.icon;
   const { timeLabel, dateLabel } = formatEventSchedule(event.start, event.end);
   const startFull = formatEventDateTime(event.start);
   const endFull = formatEventDateTime(event.end);
-  const durationParts = getEventDurationParts(event.start, event.end);
+  const durationLabel = formatDurationLabel(
+    getEventDurationParts(event.start, event.end),
+    t
+  );
   const location = extractLocation(event.eventLinks);
   const eventProgress = getEventProgress(event.start, event.end, now);
-  const progressLocale =
-    i18n.resolvedLanguage === 'ua' ? 'uk' : i18n.resolvedLanguage || 'pl';
-
   const isOngoing = eventProgress !== null;
   const isPast = !isOngoing && event.end.getTime() <= now;
-
-  const durationLabel = (() => {
-    if (!durationParts) return '';
-    const segments: string[] = [];
-    if (durationParts.days > 0) {
-      segments.push(
-        t('Schedule.eventDialog.durationDays', '{{count}} d', {
-          count: durationParts.days,
-        })
-      );
-    }
-    if (durationParts.hours > 0) {
-      segments.push(
-        t('Schedule.eventDialog.durationHours', '{{count}} h', {
-          count: durationParts.hours,
-        })
-      );
-    }
-    if (durationParts.minutes > 0 || segments.length === 0) {
-      segments.push(
-        t('Schedule.eventDialog.durationMinutes', '{{count}} min', {
-          count: durationParts.minutes,
-        })
-      );
-    }
-    return segments.join(' ');
-  })();
-
-  const singularUrlByApp: Partial<Record<CalendarApp, string>> = {
-    google: targets.singular.googleUrl,
-    'outlook-live': targets.singular.outlookLiveUrl,
-    'outlook-office': targets.singular.outlookOfficeUrl,
-  };
-
-  const subscribeUrlByApp: Partial<
-    Record<CalendarApp, { href?: string; external: boolean }>
-  > = {
-    google: { href: targets.subscribe.googleUrl, external: true },
-    apple: { href: targets.subscribe.webcalUrl, external: false },
-    'outlook-live': { href: targets.subscribe.outlookLiveUrl, external: true },
-    'outlook-office': {
-      href: targets.subscribe.outlookOfficeUrl,
-      external: true,
-    },
-  };
-
-  const singularHref = preferredApp
-    ? singularUrlByApp[preferredApp]
-    : undefined;
-  const singularOnClick =
-    preferredApp === 'apple' || preferredApp === 'other'
-      ? targets.singular.downloadIcs
-      : () => onRequestAppChoice(event, 'singular');
-
-  const subscribeTarget = preferredApp
-    ? subscribeUrlByApp[preferredApp]
-    : undefined;
-
   const accentIconClass = matchedSection
     ? matchedSection.colors.textAccent
     : 'text-primary';
@@ -268,134 +686,31 @@ function EventDetailDialogBody({
   return (
     <div className="relative flex min-h-full w-full flex-col">
       {isOngoing && (
-        <Progress
-          value={eventProgress}
-          locale={progressLocale}
-          aria-label={t(
-            'Schedule.eventProgress',
-            'Postęp spotkania: {{title}}',
-            { title: event.title }
-          )}
-          className="sticky top-0 z-10 w-full gap-0"
-          trackClassName={cn(
-            'h-1.5 rounded-none',
-            matchedSection
-              ? matchedSection.colors.progressTrack
-              : 'bg-foreground/10 dark:bg-foreground/15'
-          )}
-          indicatorClassName={cn(
-            'transition-[width] duration-500 ease-out motion-reduce:transition-none',
-            eventProgress < 100 && 'rounded-r-full',
-            matchedSection
-              ? matchedSection.colors.progressIndicator
-              : 'bg-transparent bg-(image:--primary-gradient)'
-          )}
+        <EventProgressBar
+          eventTitle={event.title}
+          progress={eventProgress}
+          matchedSection={matchedSection}
+          className="sticky top-0 z-10"
         />
       )}
 
       <div className="flex w-full flex-col gap-5 p-5 sm:gap-6 sm:p-6">
-        <DialogHeader className="gap-3 pr-10">
-          <div className="flex flex-wrap items-center gap-2">
-            {matchedSection && (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'px-3 py-1 text-sm font-medium',
-                  matchedSection.colors.badge
-                )}
-              >
-                {SectionIcon && (
-                  <SectionIcon aria-hidden="true" className="mr-1.5 size-4" />
-                )}
-                {matchedSection.title}
-              </Badge>
-            )}
+        <EventDetailHeader
+          event={event}
+          matchedSection={matchedSection}
+          eventProgress={eventProgress}
+          isPast={isPast}
+          dateLabel={dateLabel}
+          timeLabel={timeLabel}
+        />
 
-            {event.calendarName && (
-              <Badge
-                variant="outline"
-                className="px-3 py-1 text-xs font-medium"
-              >
-                <RiCalendar2Line
-                  aria-hidden="true"
-                  className="mr-1.5 size-3.5"
-                />
-                {event.calendarName}
-              </Badge>
-            )}
-
-            {isOngoing ? (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'gap-1.5 px-2.5 py-1 text-xs font-medium',
-                  matchedSection
-                    ? matchedSection.colors.badge
-                    : 'border-primary/25 bg-primary/10 text-primary dark:border-primary/30 dark:bg-primary/15'
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative flex size-2 shrink-0"
-                >
-                  <span
-                    className={cn(
-                      'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden',
-                      matchedSection
-                        ? matchedSection.colors.progressIndicator
-                        : 'bg-primary'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'relative inline-flex size-2 rounded-full',
-                      matchedSection
-                        ? matchedSection.colors.progressIndicator
-                        : 'bg-primary'
-                    )}
-                  />
-                </span>
-                {t('Schedule.ongoingBadge', 'W trakcie')} ({eventProgress}%)
-              </Badge>
-            ) : isPast ? (
-              <Badge variant="secondary" className="px-2.5 py-1 text-xs">
-                {t('Schedule.eventDialog.statusPast', 'Zakończone')}
-              </Badge>
-            ) : (
-              <Badge variant="secondary" className="px-2.5 py-1 text-xs">
-                {t('Schedule.eventDialog.statusUpcoming', 'Nadchodzące')}
-              </Badge>
-            )}
-          </div>
-
-          <DialogTitle className="text-2xl font-bold tracking-tight text-balance sm:text-3xl">
-            {event.title}
-          </DialogTitle>
-
-          <DialogDescription className="text-sm text-muted-foreground sm:text-base">
-            {dateLabel} · {timeLabel}
-          </DialogDescription>
-        </DialogHeader>
-
-        {/* Primary actions */}
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <ButtonGroup className="w-full sm:w-auto">
-            <CalendarActionButton
-              label={t('Schedule.joinEvent', 'Wbijam!!')}
-              href={singularHref}
-              external={Boolean(singularHref)}
-              onClick={singularOnClick}
-            />
-            <CalendarActionButton
-              label={t(
-                'Schedule.subscribeCalendar',
-                'Przypominaj o spotkaniach!'
-              )}
-              href={subscribeTarget?.href}
-              external={subscribeTarget?.external}
-              onClick={() => onRequestAppChoice(event, 'subscribe')}
-            />
-          </ButtonGroup>
+          <EventCalendarButtonGroup
+            targets={targets}
+            preferredApp={preferredApp}
+            onRequestAppChoice={(mode) => onRequestAppChoice(event, mode)}
+            className="w-full sm:w-auto"
+          />
 
           {matchedSection && (
             <Button
@@ -421,348 +736,20 @@ function EventDetailDialogBody({
           )}
         </div>
 
-        {/* Metadata cards */}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              <RiCalendarEventLine
-                aria-hidden="true"
-                className={cn('size-4', accentIconClass)}
-              />
-              <span>{t('Schedule.eventDialog.startLabel', 'Początek')}</span>
-            </div>
-            <p className="mt-2 text-sm font-semibold text-foreground">
-              {startFull}
-            </p>
-          </div>
+        <EventMetadataGrid
+          startFull={startFull}
+          endFull={endFull}
+          durationLabel={durationLabel}
+          calendarName={event.calendarName}
+          location={location}
+          accentIconClass={accentIconClass}
+        />
 
-          <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              <RiCalendarCheckLine
-                aria-hidden="true"
-                className={cn('size-4', accentIconClass)}
-              />
-              <span>{t('Schedule.eventDialog.endLabel', 'Koniec')}</span>
-            </div>
-            <p className="mt-2 text-sm font-semibold text-foreground">
-              {endFull}
-            </p>
-          </div>
-
-          {durationLabel && (
-            <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                <RiHourglassLine
-                  aria-hidden="true"
-                  className={cn('size-4', accentIconClass)}
-                />
-                <span>
-                  {t('Schedule.eventDialog.durationLabel', 'Czas trwania')}
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-foreground">
-                {durationLabel}
-              </p>
-            </div>
-          )}
-
-          {event.calendarName && (
-            <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                <RiCalendar2Line
-                  aria-hidden="true"
-                  className={cn('size-4', accentIconClass)}
-                />
-                <span>
-                  {t('Schedule.eventDialog.calendarLabel', 'Kalendarz')}
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-foreground">
-                {event.calendarName}
-              </p>
-            </div>
-          )}
-
-          {location && (
-            <div className="rounded-2xl border border-border/60 bg-muted/40 p-4 sm:col-span-2 lg:col-span-2">
-              <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                <RiMapPinLine
-                  aria-hidden="true"
-                  className={cn('size-4', accentIconClass)}
-                />
-                <span>
-                  {t('Schedule.eventDialog.locationLabel', 'Lokalizacja')}
-                </span>
-              </div>
-              <p className="mt-2 text-sm font-semibold text-foreground">
-                {location}
-              </p>
-            </div>
-          )}
-
-          <div className="rounded-2xl border border-border/60 bg-muted/40 p-4">
-            <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              <RiTimeLine
-                aria-hidden="true"
-                className={cn('size-4', accentIconClass)}
-              />
-              <span>
-                {t('Schedule.eventDialog.timezoneLabel', 'Strefa czasowa')}
-              </span>
-            </div>
-            <p className="mt-2 text-sm font-semibold text-foreground">
-              Europe/Warsaw
-            </p>
-          </div>
-        </div>
-
-        {/* Full description */}
-        <div className="space-y-3 rounded-2xl border border-border/60 bg-muted/30 p-5 sm:p-6">
-          <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-            {t('Schedule.eventDialog.descriptionLabel', 'Opis spotkania')}
-          </h2>
-          {event.description?.trim() ? (
-            <p className="text-base leading-relaxed whitespace-pre-line text-foreground">
-              {renderDescriptionWithLinks(event.description)}
-            </p>
-          ) : (
-            <p className="text-sm text-muted-foreground italic">
-              {t(
-                'Schedule.eventDialog.noDescription',
-                'Brak dodatkowego opisu dla tego spotkania.'
-              )}
-            </p>
-          )}
-        </div>
+        <EventDescriptionSection description={event.description} />
 
         <Separator />
 
-        {/* Direct API calendar links */}
-        <div className="space-y-4">
-          <h2 className="text-sm font-semibold tracking-wide text-muted-foreground uppercase">
-            {t(
-              'Schedule.eventDialog.linksLabel',
-              'Bezpośrednie linki do kalendarzy'
-            )}
-          </h2>
-
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            {targets.singular.googleUrl && (
-              <a
-                href={targets.singular.googleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2.5">
-                  <RiGoogleFill
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                  <span>
-                    {t(
-                      'Schedule.eventDialog.addToGoogle',
-                      'Dodaj do Google Calendar'
-                    )}
-                  </span>
-                </span>
-                <RiArrowRightUpLine
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-                <span className="sr-only">
-                  {' '}
-                  ({t('Common.opensInNewTab', 'otwiera się w nowej karcie')})
-                </span>
-              </a>
-            )}
-
-            <button
-              type="button"
-              onClick={targets.singular.downloadIcs}
-              className="group flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-left text-sm font-medium transition-colors hover:bg-muted"
-            >
-              <span className="flex items-center gap-2.5">
-                <RiDownload2Line
-                  aria-hidden="true"
-                  className="size-4 shrink-0"
-                />
-                <span>
-                  {t(
-                    'Schedule.eventDialog.downloadIcs',
-                    'Pobierz plik wydarzenia (.ics)'
-                  )}
-                </span>
-              </span>
-              <RiDownload2Line
-                aria-hidden="true"
-                className="size-4 shrink-0 text-muted-foreground"
-              />
-            </button>
-
-            {targets.singular.outlookLiveUrl && (
-              <a
-                href={targets.singular.outlookLiveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2.5">
-                  <RiMicrosoftFill
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                  <span>
-                    {t(
-                      'Schedule.eventDialog.addToOutlookLive',
-                      'Dodaj do Outlook.com'
-                    )}
-                  </span>
-                </span>
-                <RiArrowRightUpLine
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-                <span className="sr-only">
-                  {' '}
-                  ({t('Common.opensInNewTab', 'otwiera się w nowej karcie')})
-                </span>
-              </a>
-            )}
-
-            {targets.singular.outlookOfficeUrl && (
-              <a
-                href={targets.singular.outlookOfficeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2.5">
-                  <RiMicrosoftFill
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                  <span>
-                    {t(
-                      'Schedule.eventDialog.addToOutlookOffice',
-                      'Dodaj do Outlook 365'
-                    )}
-                  </span>
-                </span>
-                <RiArrowRightUpLine
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-                <span className="sr-only">
-                  {' '}
-                  ({t('Common.opensInNewTab', 'otwiera się w nowej karcie')})
-                </span>
-              </a>
-            )}
-
-            {targets.subscribe.googleUrl && (
-              <a
-                href={targets.subscribe.googleUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2.5">
-                  <RiGoogleFill
-                    aria-hidden="true"
-                    className="size-4 shrink-0"
-                  />
-                  <span>
-                    {t(
-                      'Schedule.eventDialog.subscribeGoogle',
-                      'Subskrybuj w Google Calendar'
-                    )}
-                  </span>
-                </span>
-                <RiArrowRightUpLine
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-                <span className="sr-only">
-                  {' '}
-                  ({t('Common.opensInNewTab', 'otwiera się w nowej karcie')})
-                </span>
-              </a>
-            )}
-
-            {targets.subscribe.webcalUrl && (
-              <a
-                href={targets.subscribe.webcalUrl}
-                className="group flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                <span className="flex items-center gap-2.5">
-                  <RiAppleFill aria-hidden="true" className="size-4 shrink-0" />
-                  <span>
-                    {t(
-                      'Schedule.eventDialog.subscribeWebcal',
-                      'Subskrybuj przez webcal://'
-                    )}
-                  </span>
-                </span>
-                <RiArrowRightUpLine
-                  aria-hidden="true"
-                  className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
-                />
-              </a>
-            )}
-          </div>
-
-          <div className="grid gap-3 pt-1 sm:grid-cols-2">
-            {targets.subscribe.httpsFeedUrl && (
-              <CopyableCodeRow
-                label={t(
-                  'Schedule.eventDialog.icalFeedLabel',
-                  'Adres kanału iCal (.ics)'
-                )}
-                value={targets.subscribe.httpsFeedUrl}
-                copyLabel={t('Schedule.calendarDialog.copy', 'Kopiuj')}
-                copiedLabel={t('Schedule.calendarDialog.copied', 'Skopiowano')}
-                copiedAnnouncement={t(
-                  'Schedule.calendarDialog.copiedAnnouncement',
-                  'Skopiowano adres kalendarza do schowka'
-                )}
-              />
-            )}
-
-            {event.id && (
-              <CopyableCodeRow
-                label={t('Schedule.eventDialog.eventIdLabel', 'ID wydarzenia')}
-                value={event.id}
-                copyLabel={t('Schedule.calendarDialog.copy', 'Kopiuj')}
-                copiedLabel={t('Schedule.calendarDialog.copied', 'Skopiowano')}
-                copiedAnnouncement={t(
-                  'Schedule.eventDialog.copiedIdAnnouncement',
-                  'Skopiowano ID wydarzenia do schowka'
-                )}
-              />
-            )}
-          </div>
-
-          {!Number.isNaN(event.start.getTime()) &&
-            !Number.isNaN(event.end.getTime()) && (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1 font-mono">
-                  <RiHashtag aria-hidden="true" className="size-3.5" />
-                  <span>
-                    {t('Schedule.eventDialog.rawStart', 'Start (ISO):')}{' '}
-                    {event.start.toISOString()}
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-1 font-mono">
-                  <RiHashtag aria-hidden="true" className="size-3.5" />
-                  <span>
-                    {t('Schedule.eventDialog.rawEnd', 'Koniec (ISO):')}{' '}
-                    {event.end.toISOString()}
-                  </span>
-                </span>
-              </div>
-            )}
-        </div>
+        <EventDirectLinksSection event={event} targets={targets} />
       </div>
     </div>
   );

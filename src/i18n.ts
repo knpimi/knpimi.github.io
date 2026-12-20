@@ -6,24 +6,50 @@
 //   • Lazy-load from a server: https://github.com/i18next/i18next-http-backend
 //   • Manage translations with your team via Locize: https://www.locize.com
 //     (see i18next-locize-backend: https://github.com/locize/i18next-locize-backend)
-import i18next from 'i18next';
+import i18next, { type BackendModule, type ResourceKey } from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import enTranslations from './locales/en/translation.json';
 import plTranslations from './locales/pl/translation.json';
-import uaTranslations from './locales/ua/translation.json';
 
-i18next.use(initReactI18next).init({
-  resources: {
-    en: { translation: enTranslations },
-    pl: { translation: plTranslations },
-    ua: { translation: uaTranslations },
+const localeLoaders: Record<string, () => Promise<{ default: ResourceKey }>> = {
+  en: () => import('./locales/en/translation.json'),
+  ua: () => import('./locales/ua/translation.json'),
+};
+
+const lazyLocaleBackend: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, namespace, callback) {
+    if (namespace !== 'translation') {
+      callback(null, {});
+      return;
+    }
+    const loader = localeLoaders[language];
+    if (!loader) {
+      callback(null, {});
+      return;
+    }
+    loader()
+      .then((mod) => callback(null, mod.default))
+      .catch((err: unknown) =>
+        callback(err instanceof Error ? err : new Error(String(err)), null)
+      );
   },
-  lng: 'pl', // Set your default language here
-  fallbackLng: 'en',
-  interpolation: {
-    escapeValue: false, // React already escapes values to prevent XSS
-  },
-});
+};
+
+i18next
+  .use(lazyLocaleBackend)
+  .use(initReactI18next)
+  .init({
+    resources: {
+      pl: { translation: plTranslations },
+    },
+    partialBundledLanguages: true,
+    lng: 'pl', // Set your default language here
+    fallbackLng: 'pl',
+    interpolation: {
+      escapeValue: false, // React already escapes values to prevent XSS
+    },
+  });
 
 const syncDocumentLang = (lng: string) => {
   if (typeof document !== 'undefined') {
