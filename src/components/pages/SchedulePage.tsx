@@ -19,10 +19,12 @@ import {
   type DialogState,
   type EventType,
 } from '@/lib/useCalendarLinks.tsx';
+import { CalendarPickerDialog } from '@/components/ScheduleCalendarDialog.tsx';
 import {
-  CalendarActionButton,
-  CalendarPickerDialog,
-} from '@/components/ScheduleCalendarDialog.tsx';
+  EventCalendarButtonGroup,
+  EventProgressBar,
+  OngoingEventBadge,
+} from '@/components/ScheduleEventShared.tsx';
 import { EventDetailDialog } from '@/components/EventDetailDialog.tsx';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 import {
@@ -36,7 +38,6 @@ import {
 import { Button } from '@/components/ui/button.tsx';
 import { ButtonGroup } from '@/components/ui/button-group.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
-import { Progress } from '@/components/ui/progress.tsx';
 import { Skeleton } from '@/components/ui/skeleton.tsx';
 
 const SCHEDULE_SCROLL_AREA_CLASS =
@@ -192,6 +193,44 @@ function LoadedCarousel({ cardTitleAs }: { cardTitleAs: 'h2' | 'h3' }) {
   );
 }
 
+function EventCardBadges({
+  matchedSection,
+  eventProgress,
+}: {
+  matchedSection: (typeof sections)[0] | undefined;
+  eventProgress: number | null;
+}) {
+  if (!matchedSection && eventProgress === null) {
+    return null;
+  }
+
+  const Icon = matchedSection?.icon;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 px-7">
+      {matchedSection && (
+        <Badge
+          variant="secondary"
+          className={cn(
+            'flex items-center px-3 py-1 text-sm font-medium',
+            matchedSection.colors.badge
+          )}
+        >
+          {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
+          {matchedSection.title}
+        </Badge>
+      )}
+      {eventProgress !== null && (
+        <OngoingEventBadge
+          progress={eventProgress}
+          matchedSection={matchedSection}
+          className="ml-auto py-0.5"
+        />
+      )}
+    </div>
+  );
+}
+
 function EventCarouselItem({
   event,
   matchedSection,
@@ -209,130 +248,35 @@ function EventCarouselItem({
   onOpenDetails: () => void;
   onRequestAppChoice: (mode: ActionMode) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const targets = useCalendarLinks(event);
-  const Icon = matchedSection?.icon;
   const { timeLabel, dateLabel } = formatEventSchedule(event.start, event.end);
   const eventProgress = getEventProgress(event.start, event.end, now);
-  const progressLocale =
-    i18n.resolvedLanguage === 'ua' ? 'uk' : i18n.resolvedLanguage || 'pl';
-
-  const singularUrlByApp: Partial<Record<CalendarApp, string>> = {
-    google: targets.singular.googleUrl,
-    'outlook-live': targets.singular.outlookLiveUrl,
-    'outlook-office': targets.singular.outlookOfficeUrl,
-  };
-
-  const subscribeUrlByApp: Partial<
-    Record<CalendarApp, { href?: string; external: boolean }>
-  > = {
-    google: { href: targets.subscribe.googleUrl, external: true },
-    apple: { href: targets.subscribe.webcalUrl, external: false },
-    'outlook-live': { href: targets.subscribe.outlookLiveUrl, external: true },
-    'outlook-office': {
-      href: targets.subscribe.outlookOfficeUrl,
-      external: true,
-    },
-  };
-
-  const singularHref = preferredApp
-    ? singularUrlByApp[preferredApp]
-    : undefined;
-  const singularOnClick =
-    preferredApp === 'apple' || preferredApp === 'other'
-      ? targets.singular.downloadIcs
-      : () => onRequestAppChoice('singular');
-
-  const subscribeTarget = preferredApp
-    ? subscribeUrlByApp[preferredApp]
-    : undefined;
+  const titleHoverClass = matchedSection
+    ? matchedSection.colors.hoverTitle
+    : 'group-hover:text-blue-600 dark:group-hover:text-blue-400';
 
   return (
     <div className={SCHEDULE_CARD_WRAPPER_CLASS}>
       <Card className="relative h-full flex flex-col group cursor-pointer bg-muted/50 shadow-sm transition-shadow duration-300 hover:shadow-md focus-within:ring-2 focus-within:ring-ring dark:hover:bg-muted/70">
         {eventProgress !== null && (
-          <Progress
-            value={eventProgress}
-            locale={progressLocale}
-            aria-label={t(
-              'Schedule.eventProgress',
-              'Postęp spotkania: {{title}}',
-              { title: event.title }
-            )}
-            className="absolute inset-x-0 top-0 z-10 w-full gap-0"
-            trackClassName={cn(
-              'h-1.5 rounded-none',
-              matchedSection
-                ? matchedSection.colors.progressTrack
-                : 'bg-foreground/10 dark:bg-foreground/15'
-            )}
-            indicatorClassName={cn(
-              'transition-[width] duration-500 ease-out motion-reduce:transition-none',
-              eventProgress < 100 && 'rounded-r-full',
-              matchedSection
-                ? matchedSection.colors.progressIndicator
-                : 'bg-transparent bg-(image:--primary-gradient)'
-            )}
+          <EventProgressBar
+            eventTitle={event.title}
+            progress={eventProgress}
+            matchedSection={matchedSection}
+            className="absolute inset-x-0 top-0 z-10"
           />
         )}
-        {(matchedSection || eventProgress !== null) && (
-          <div className="flex flex-wrap items-center gap-2 px-7">
-            {matchedSection && (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'flex items-center px-3 py-1 text-sm font-medium',
-                  matchedSection.colors.badge
-                )}
-              >
-                {Icon && <Icon aria-hidden="true" className="mr-2 h-4 w-4" />}
-                {matchedSection.title}
-              </Badge>
-            )}
-            {eventProgress !== null && (
-              <Badge
-                variant="secondary"
-                className={cn(
-                  'ml-auto gap-1.5 px-2.5 py-0.5 text-xs font-medium',
-                  matchedSection
-                    ? matchedSection.colors.badge
-                    : 'border-primary/25 bg-primary/10 text-primary dark:border-primary/30 dark:bg-primary/15'
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className="relative flex size-2 shrink-0"
-                >
-                  <span
-                    className={cn(
-                      'absolute inline-flex size-full animate-ping rounded-full opacity-75 motion-reduce:hidden',
-                      matchedSection
-                        ? matchedSection.colors.progressIndicator
-                        : 'bg-primary'
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      'relative inline-flex size-2 rounded-full',
-                      matchedSection
-                        ? matchedSection.colors.progressIndicator
-                        : 'bg-primary'
-                    )}
-                  />
-                </span>
-                {t('Schedule.ongoingBadge', 'W trakcie')}
-              </Badge>
-            )}
-          </div>
-        )}
+        <EventCardBadges
+          matchedSection={matchedSection}
+          eventProgress={eventProgress}
+        />
         <CardHeader>
           <CardTitle
             as={cardTitleAs}
             className={cn(
               'flex items-start justify-between gap-2 text-xl transition-colors duration-300',
-              matchedSection
-                ? matchedSection.colors.hoverTitle
-                : 'group-hover:text-blue-600 dark:group-hover:text-blue-400'
+              titleHoverClass
             )}
           >
             <button
@@ -362,23 +306,12 @@ function EventCarouselItem({
           </div>
         </CardContent>
         <CardFooter className="relative z-10 flex justify-between">
-          <ButtonGroup className="w-full">
-            <CalendarActionButton
-              label={t('Schedule.joinEvent', 'Wbijam!!')}
-              href={singularHref}
-              external={Boolean(singularHref)}
-              onClick={singularOnClick}
-            />
-            <CalendarActionButton
-              label={t(
-                'Schedule.subscribeCalendar',
-                'Przypominaj o spotkaniach!'
-              )}
-              href={subscribeTarget?.href}
-              external={subscribeTarget?.external}
-              onClick={() => onRequestAppChoice('subscribe')}
-            />
-          </ButtonGroup>
+          <EventCalendarButtonGroup
+            targets={targets}
+            preferredApp={preferredApp}
+            onRequestAppChoice={onRequestAppChoice}
+            className="w-full"
+          />
         </CardFooter>
       </Card>
     </div>

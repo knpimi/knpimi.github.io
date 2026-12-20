@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { extractTranslation } from '@/lib/extractTranslation.tsx';
 import { Card, CardContent, CardFooter } from '@/components/ui/card.tsx';
 import { Badge } from '@/components/ui/badge.tsx';
@@ -326,80 +327,127 @@ interface LogoShowcaseProps {
   onCopyAsset: (asset: LogoAsset, format: LogoFormat) => void;
 }
 
-function LogoShowcaseSection({
-  sectionRef,
-  selectedBrand,
-  selectedLanguage,
-  selectedType,
-  selectedLayout,
-  selectedColor,
-  onChangeBrand,
-  onChangeLanguage,
-  onChangeType,
-  onChangeLayout,
-  onChangeColor,
-  onSelectSingleAsset,
-  copiedState,
-  onCopyAsset,
-}: LogoShowcaseProps) {
-  const { t } = useTranslation();
+function getShowcaseCanvasTheme(matchedAssets: LogoAsset[]) {
+  const allRequireDarkBg = matchedAssets.every(
+    (asset) => asset.previewBg === 'dark'
+  );
+  const allRequireLightBg = matchedAssets.every(
+    (asset) => asset.previewBg === 'light'
+  );
+  const hasMixedContrast = !allRequireDarkBg && !allRequireLightBg;
+  const isCanvasSurfaceDark = allRequireDarkBg || hasMixedContrast;
+
+  const canvasClassName = allRequireDarkBg
+    ? 'bg-[#0f172a] border border-slate-800'
+    : hasMixedContrast
+      ? 'bg-[#6b7a8f] border border-slate-500/40 bg-[linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%),linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]'
+      : 'bg-white border border-neutral-200 dark:border-neutral-800';
+
+  return { hasMixedContrast, isCanvasSurfaceDark, canvasClassName };
+}
+
+function getShowcaseFormatBadgeText(
+  selectedType: ShowcaseType,
+  matchedAssets: LogoAsset[],
+  singleType: LogoFormat
+): string {
+  if (selectedType === 'all') {
+    return 'SVG • WebP • PNG';
+  }
+  const formatOption = getFormatOption(singleType);
+  if (matchedAssets.length !== 1) {
+    return formatOption.label;
+  }
+  return singleType === 'svg'
+    ? formatOption.badgeText
+    : `${formatOption.label} • ${matchedAssets[0].rasterDimensions}`;
+}
+
+function getBrandColorShortLabel(
+  selectedBrand: ShowcaseBrand,
+  t: TFunction
+): string {
+  if (selectedBrand === 'knpimi') {
+    return t('Identity2026.showcase.colorGradient', 'Gradient');
+  }
+  if (selectedBrand === 'all') {
+    return t('Identity2026.showcase.colorBrandAll', 'Kolor / Gradient');
+  }
+  return t('Identity2026.showcase.colorBrandSection', 'Kolor');
+}
+
+function getBrandDropdownOptionLabel(
+  selectedBrand: ShowcaseBrand,
+  brandColorShortLabel: string
+): string {
+  if (selectedBrand === 'knpimi' || selectedBrand === 'all') {
+    return brandColorShortLabel;
+  }
+  const def = getBrandDefinition(selectedBrand);
+  return `${def.colorNamePl} (${def.label})`;
+}
+
+function getBundleTileLabel(
+  asset: LogoAsset,
+  selectedBrand: ShowcaseBrand,
+  selectedLanguage: ShowcaseLanguage,
+  layoutItems: Record<ShowcaseLayout, string>,
+  colorItems: Record<ShowcaseColor, string>,
+  t: TFunction
+): string {
+  const tileColorLabel =
+    asset.color === 'brand'
+      ? asset.brand === 'knpimi'
+        ? t('Identity2026.showcase.colorGradient', 'Gradient')
+        : t('Identity2026.showcase.colorBrandSection', 'Kolor')
+      : colorItems[asset.color];
+  const brandPrefix =
+    selectedBrand === 'all'
+      ? `${getBrandDefinition(asset.brand).label} • `
+      : '';
+  const langSuffix =
+    selectedLanguage === 'all' && asset.lang !== 'universal'
+      ? ` • ${asset.lang.toUpperCase()}`
+      : '';
+
+  return `${brandPrefix}${layoutItems[asset.layout]} • ${tileColorLabel}${langSuffix}`;
+}
+
+function isShowcaseType(value: string | null): value is ShowcaseType {
+  return (
+    value === 'svg' || value === 'webp' || value === 'png' || value === 'all'
+  );
+}
+
+function isShowcaseLayout(value: string | null): value is ShowcaseLayout {
+  return (
+    value === 'horizontal' ||
+    value === 'symmetric' ||
+    value === 'sygnet' ||
+    value === 'all'
+  );
+}
+
+function isShowcaseColor(value: string | null): value is ShowcaseColor {
+  return (
+    value === 'brand' ||
+    value === 'light' ||
+    value === 'dark' ||
+    value === 'all'
+  );
+}
+
+function useZipBundleDownload({
+  matchedAssets,
+  matchedTypes,
+  zipFilename,
+}: {
+  matchedAssets: LogoAsset[];
+  matchedTypes: LogoFormat[];
+  zipFilename: string;
+}) {
   const [isPackingZip, setIsPackingZip] = useState(false);
   const [zipJustDownloaded, setZipJustDownloaded] = useState(false);
-
-  const typeItems: Record<ShowcaseType, string> = {
-    svg: 'SVG',
-    webp: 'WebP',
-    png: 'PNG',
-    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
-  };
-
-  const layoutItems: Record<ShowcaseLayout, string> = {
-    horizontal: t('Identity2026.showcase.layoutHorizontal', 'Horyzontalny'),
-    symmetric: t('Identity2026.showcase.layoutSymmetric', 'Symetryczny'),
-    sygnet: t('Identity2026.showcase.layoutSygnet', 'Sygnet'),
-    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
-  };
-
-  const brandColorShortLabel =
-    selectedBrand === 'knpimi'
-      ? t('Identity2026.showcase.colorGradient', 'Gradient')
-      : selectedBrand === 'all'
-        ? t('Identity2026.showcase.colorBrandAll', 'Kolor / Gradient')
-        : t('Identity2026.showcase.colorBrandSection', 'Kolor');
-
-  const colorItems: Record<ShowcaseColor, string> = {
-    brand: brandColorShortLabel,
-    light: t('Identity2026.showcase.colorLight', 'Jasny'),
-    dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
-    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
-  };
-
-  const matchedAssets = filterLogoAssets({
-    brand: selectedBrand,
-    layout: selectedLayout,
-    color: selectedColor,
-    language: selectedLanguage,
-  });
-
-  const matchedTypes: LogoFormat[] =
-    selectedType === 'all' ? ['svg', 'webp', 'png'] : [selectedType];
-
-  const totalFiles = matchedAssets.length * matchedTypes.length;
-  const isZipBundle = totalFiles > 1;
-  const singleAsset = matchedAssets[0];
-  const singleType = matchedTypes[0];
-  const singleCopyKey = `${singleAsset.id}-${singleType}`;
-  const singleCopiedMode =
-    copiedState?.key === singleCopyKey ? copiedState.mode : null;
-  const canCopySingleFile = supportsClipboardForFormat(singleType);
-
-  const zipFilename = getZipFilename({
-    brand: selectedBrand,
-    layout: selectedLayout,
-    color: selectedColor,
-    language: selectedLanguage,
-    type: selectedType,
-  });
 
   const handleDownloadZip = async () => {
     if (isPackingZip) return;
@@ -439,39 +487,21 @@ function LogoShowcaseSection({
     }
   };
 
-  const allRequireDarkBg = matchedAssets.every(
-    (asset) => asset.previewBg === 'dark'
-  );
-  const allRequireLightBg = matchedAssets.every(
-    (asset) => asset.previewBg === 'light'
-  );
-  const hasMixedContrast = !allRequireDarkBg && !allRequireLightBg;
+  return { isPackingZip, zipJustDownloaded, handleDownloadZip };
+}
 
-  const isCanvasSurfaceDark = allRequireDarkBg || hasMixedContrast;
-
-  const canvasClassName = allRequireDarkBg
-    ? 'bg-[#0f172a] border border-slate-800'
-    : hasMixedContrast
-      ? 'bg-[#6b7a8f] border border-slate-500/40 bg-[linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%),linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]'
-      : 'bg-white border border-neutral-200 dark:border-neutral-800';
-
-  const ambientGlowClass =
-    selectedBrand === 'all'
-      ? 'bg-(image:--primary-gradient)'
-      : getBrandDefinition(selectedBrand).glowClassName;
-
-  const horizontalRatioHint = getHorizontalRatioHint(
-    selectedBrand,
-    selectedLanguage
-  );
-
-  const brandDropdownOptionLabel =
-    selectedBrand === 'knpimi' || selectedBrand === 'all'
-      ? brandColorShortLabel
-      : `${getBrandDefinition(selectedBrand).colorNamePl} (${getBrandDefinition(selectedBrand).label})`;
-
-  const triggerClassName =
-    'border-y-0 border-r-0 border-l! border-foreground/15 bg-foreground/10 px-2.5 text-xs font-medium text-foreground hover:bg-foreground/15 sm:px-3 sm:text-sm dark:border-primary-foreground/20 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
+function ShowcaseFilterPills({
+  selectedBrand,
+  selectedLanguage,
+  onChangeBrand,
+  onChangeLanguage,
+}: {
+  selectedBrand: ShowcaseBrand;
+  selectedLanguage: ShowcaseLanguage;
+  onChangeBrand: (value: ShowcaseBrand) => void;
+  onChangeLanguage: (value: ShowcaseLanguage) => void;
+}) {
+  const { t } = useTranslation();
 
   const brandOptions: { id: ShowcaseBrand; label: string }[] = [
     ...LOGO_BRANDS.map((brand) => ({ id: brand.id, label: brand.label })),
@@ -491,6 +521,716 @@ function LogoShowcaseSection({
   ];
 
   return (
+    <div className="flex w-full max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div
+        role="group"
+        aria-label={t(
+          'Identity2026.showcase.brandLabel',
+          'Wybierz markę lub sekcję'
+        )}
+        className="flex flex-wrap items-center gap-1.5"
+      >
+        {brandOptions.map((option) => {
+          const isActive = selectedBrand === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => onChangeBrand(option.id)}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                isActive
+                  ? 'bg-foreground text-background shadow-xs'
+                  : 'border border-border/60 bg-background/70 text-foreground/80 hover:bg-background hover:text-foreground'
+              }`}
+            >
+              <BrandSwatchDot brand={option.id} />
+              <span>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div
+        role="group"
+        aria-label={t(
+          'Identity2026.showcase.languageLabel',
+          'Wybierz język logotypu'
+        )}
+        className="inline-flex w-fit items-center rounded-full border border-border/60 bg-background/70 p-0.5"
+      >
+        {languageOptions.map((option) => {
+          const isActive = selectedLanguage === option.id;
+          return (
+            <button
+              key={option.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => onChangeLanguage(option.id)}
+              className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                isActive
+                  ? 'bg-foreground text-background shadow-xs'
+                  : 'text-foreground/75 hover:text-foreground'
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ShowcaseBundleStrip({
+  matchedAssets,
+  selectedBrand,
+  selectedLanguage,
+  isCanvasSurfaceDark,
+  layoutItems,
+  colorItems,
+  onSelectSingleAsset,
+}: {
+  matchedAssets: LogoAsset[];
+  selectedBrand: ShowcaseBrand;
+  selectedLanguage: ShowcaseLanguage;
+  isCanvasSurfaceDark: boolean;
+  layoutItems: Record<ShowcaseLayout, string>;
+  colorItems: Record<ShowcaseColor, string>;
+  onSelectSingleAsset: (asset: LogoAsset) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <ScrollArea className="relative z-10 w-full rounded-xl">
+      <div className="mx-auto flex w-max items-center gap-6 px-2 pt-2 pb-5">
+        {matchedAssets.map((asset) => {
+          const label = getBundleTileLabel(
+            asset,
+            selectedBrand,
+            selectedLanguage,
+            layoutItems,
+            colorItems,
+            t
+          );
+          return (
+            <button
+              key={asset.id}
+              type="button"
+              onClick={() => onSelectSingleAsset(asset)}
+              className={`group/tile relative flex shrink-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl p-4 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                isCanvasSurfaceDark
+                  ? 'border border-white/10 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.1]'
+                  : 'border border-black/[0.08] bg-black/[0.02] hover:border-black/25 hover:bg-black/[0.05]'
+              }`}
+              title={asset.name}
+            >
+              <img
+                src={getAssetPath(asset, 'svg')}
+                alt={asset.name}
+                width={asset.intrinsicWidth}
+                height={asset.intrinsicHeight}
+                loading="lazy"
+                decoding="async"
+                className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset, 'showcase-strip')}`}
+              />
+              <span
+                className={`text-xs font-mono transition-colors ${
+                  isCanvasSurfaceDark
+                    ? 'text-white/75 group-hover/tile:text-white'
+                    : 'text-neutral-600 group-hover/tile:text-neutral-950'
+                }`}
+              >
+                {label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <ScrollBar orientation="horizontal" />
+    </ScrollArea>
+  );
+}
+
+function ShowcasePreviewCanvas({
+  matchedAssets,
+  selectedBrand,
+  selectedLanguage,
+  selectedType,
+  singleType,
+  layoutItems,
+  colorItems,
+  onSelectSingleAsset,
+}: {
+  matchedAssets: LogoAsset[];
+  selectedBrand: ShowcaseBrand;
+  selectedLanguage: ShowcaseLanguage;
+  selectedType: ShowcaseType;
+  singleType: LogoFormat;
+  layoutItems: Record<ShowcaseLayout, string>;
+  colorItems: Record<ShowcaseColor, string>;
+  onSelectSingleAsset: (asset: LogoAsset) => void;
+}) {
+  const { t } = useTranslation();
+  const { hasMixedContrast, isCanvasSurfaceDark, canvasClassName } =
+    getShowcaseCanvasTheme(matchedAssets);
+  const singleAsset = matchedAssets[0];
+  const isSinglePreview = matchedAssets.length === 1;
+  const pillSurfaceClass = isCanvasSurfaceDark
+    ? 'bg-black/30 text-white/90 border border-white/10'
+    : 'bg-neutral-100/90 text-neutral-700 border border-neutral-200/80 dark:bg-neutral-800/90 dark:text-neutral-200 dark:border-neutral-700/80';
+  const formatBadgeText = getShowcaseFormatBadgeText(
+    selectedType,
+    matchedAssets,
+    singleType
+  );
+  const previewTitle = isSinglePreview
+    ? singleAsset.name
+    : t(
+        'Identity2026.showcase.bundlePreview',
+        'Podgląd wariantów w paczce ({{count}})',
+        { count: matchedAssets.length }
+      );
+
+  return (
+    <div className="w-full max-w-3xl">
+      <div
+        className={`relative flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
+      >
+        {!hasMixedContrast && (
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground pointer-events-none" />
+        )}
+
+        <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
+          <span
+            className={`text-[11px] font-medium px-2.5 py-1 rounded-full backdrop-blur-sm ${pillSurfaceClass}`}
+          >
+            {previewTitle}
+          </span>
+
+          <span
+            className={`text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm ${pillSurfaceClass}`}
+          >
+            {formatBadgeText}
+          </span>
+        </div>
+
+        {isSinglePreview ? (
+          <div
+            className={`relative z-10 flex max-w-full items-center justify-center ${
+              singleAsset.layout === 'horizontal'
+                ? 'w-full max-w-[520px]'
+                : 'w-fit'
+            }`}
+          >
+            <img
+              src={getAssetPath(singleAsset, 'svg')}
+              alt={singleAsset.name}
+              width={singleAsset.intrinsicWidth}
+              height={singleAsset.intrinsicHeight}
+              decoding="async"
+              className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset, 'showcase-single')}`}
+            />
+          </div>
+        ) : (
+          <ShowcaseBundleStrip
+            matchedAssets={matchedAssets}
+            selectedBrand={selectedBrand}
+            selectedLanguage={selectedLanguage}
+            isCanvasSurfaceDark={isCanvasSurfaceDark}
+            layoutItems={layoutItems}
+            colorItems={colorItems}
+            onSelectSingleAsset={onSelectSingleAsset}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ShowcaseDownloadAction({
+  isZipBundle,
+  totalFiles,
+  isPackingZip,
+  zipJustDownloaded,
+  onDownloadZip,
+  singleAsset,
+  singleType,
+}: {
+  isZipBundle: boolean;
+  totalFiles: number;
+  isPackingZip: boolean;
+  zipJustDownloaded: boolean;
+  onDownloadZip: () => void;
+  singleAsset: LogoAsset;
+  singleType: LogoFormat;
+}) {
+  const { t } = useTranslation();
+
+  if (!isZipBundle) {
+    return (
+      <Button
+        size="default"
+        nativeButton={false}
+        className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
+        render={
+          <a
+            href={getAssetPath(singleAsset, singleType)}
+            download={getAssetFilename(singleAsset, singleType)}
+          >
+            <RiDownloadLine aria-hidden="true" className="h-4 w-4" />
+            <span>{t('Identity2026.download', 'Pobierz')}</span>
+          </a>
+        }
+      />
+    );
+  }
+
+  let icon = <RiFolderZipLine aria-hidden="true" className="h-4 w-4" />;
+  let label = t(
+    'Identity2026.showcase.downloadZip',
+    'Pobierz ZIP ({{count}})',
+    { count: totalFiles }
+  );
+
+  if (isPackingZip) {
+    icon = (
+      <RiLoader4Line aria-hidden="true" className="h-4 w-4 animate-spin" />
+    );
+    label = t('Identity2026.showcase.packingZip', 'Pakowanie...');
+  } else if (zipJustDownloaded) {
+    icon = (
+      <RiCheckLine
+        aria-hidden="true"
+        className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
+      />
+    );
+    label = t('Identity2026.showcase.downloadedZip', 'Pobrano ZIP!');
+  }
+
+  return (
+    <Button
+      size="default"
+      type="button"
+      disabled={isPackingZip}
+      onClick={onDownloadZip}
+      className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
+    >
+      {icon}
+      <span>{label}</span>
+    </Button>
+  );
+}
+
+const SHOWCASE_TRIGGER_CLASS =
+  'border-y-0 border-r-0 border-l! border-foreground/15 bg-foreground/10 px-2.5 text-xs font-medium text-foreground hover:bg-foreground/15 sm:px-3 sm:text-sm dark:border-primary-foreground/20 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
+
+function ShowcaseControlsBar({
+  isZipBundle,
+  totalFiles,
+  isPackingZip,
+  zipJustDownloaded,
+  onDownloadZip,
+  singleAsset,
+  singleType,
+  selectedBrand,
+  selectedType,
+  selectedLayout,
+  selectedColor,
+  typeItems,
+  layoutItems,
+  colorItems,
+  horizontalRatioHint,
+  brandDropdownOptionLabel,
+  onChangeType,
+  onChangeLayout,
+  onChangeColor,
+}: {
+  isZipBundle: boolean;
+  totalFiles: number;
+  isPackingZip: boolean;
+  zipJustDownloaded: boolean;
+  onDownloadZip: () => void;
+  singleAsset: LogoAsset;
+  singleType: LogoFormat;
+  selectedBrand: ShowcaseBrand;
+  selectedType: ShowcaseType;
+  selectedLayout: ShowcaseLayout;
+  selectedColor: ShowcaseColor;
+  typeItems: Record<ShowcaseType, string>;
+  layoutItems: Record<ShowcaseLayout, string>;
+  colorItems: Record<ShowcaseColor, string>;
+  horizontalRatioHint: string;
+  brandDropdownOptionLabel: string;
+  onChangeType: (value: ShowcaseType) => void;
+  onChangeLayout: (value: ShowcaseLayout) => void;
+  onChangeColor: (value: ShowcaseColor) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <ButtonGroup className="max-w-full shadow-xs rounded-4xl">
+      <ShowcaseDownloadAction
+        isZipBundle={isZipBundle}
+        totalFiles={totalFiles}
+        isPackingZip={isPackingZip}
+        zipJustDownloaded={zipJustDownloaded}
+        onDownloadZip={onDownloadZip}
+        singleAsset={singleAsset}
+        singleType={singleType}
+      />
+
+      <Select
+        items={typeItems}
+        value={selectedType}
+        onValueChange={(value) => {
+          if (isShowcaseType(value)) onChangeType(value);
+        }}
+      >
+        <SelectTrigger
+          aria-label={t('Identity2026.showcase.typeLabel', 'Wybierz typ pliku')}
+          className={SHOWCASE_TRIGGER_CLASS}
+        >
+          <span className="hidden opacity-70 sm:inline">
+            {t('Identity2026.showcase.typePrefix', 'Typ:')}
+          </span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>
+              {t('Identity2026.showcase.typeGroupLabel', 'Typ pliku')}
+            </SelectLabel>
+            <SelectItem value="svg" className="text-xs">
+              <span className="font-mono font-semibold">SVG</span>
+              <span className="ml-auto text-[11px] opacity-65">Wektor</span>
+            </SelectItem>
+            <SelectItem value="webp" className="text-xs">
+              <span className="font-mono font-semibold">WebP</span>
+              <span className="ml-auto text-[11px] opacity-65">Web</span>
+            </SelectItem>
+            <SelectItem value="png" className="text-xs">
+              <span className="font-mono font-semibold">PNG</span>
+              <span className="ml-auto text-[11px] opacity-65">Raster</span>
+            </SelectItem>
+            <SelectItem value="all" className="text-xs font-medium">
+              <span>
+                {t(
+                  'Identity2026.showcase.allTypes',
+                  'Wszystkie (SVG, WebP, PNG)'
+                )}
+              </span>
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select
+        items={layoutItems}
+        value={selectedLayout}
+        onValueChange={(value) => {
+          if (isShowcaseLayout(value)) onChangeLayout(value);
+        }}
+      >
+        <SelectTrigger
+          aria-label={t(
+            'Identity2026.showcase.formatLabel',
+            'Wybierz format logotypu'
+          )}
+          className={SHOWCASE_TRIGGER_CLASS}
+        >
+          <span className="hidden opacity-70 sm:inline">
+            {t('Identity2026.showcase.formatPrefix', 'Format:')}
+          </span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>
+              {t('Identity2026.showcase.formatGroupLabel', 'Format logotypu')}
+            </SelectLabel>
+            <SelectItem value="horizontal" className="text-xs">
+              <span>{layoutItems.horizontal}</span>
+              <span className="ml-auto font-mono text-[11px] opacity-65">
+                {horizontalRatioHint}
+              </span>
+            </SelectItem>
+            <SelectItem value="symmetric" className="text-xs">
+              <span>{layoutItems.symmetric}</span>
+              <span className="ml-auto font-mono text-[11px] opacity-65">
+                1.4:1
+              </span>
+            </SelectItem>
+            <SelectItem value="sygnet" className="text-xs">
+              <span>{layoutItems.sygnet}</span>
+              <span className="ml-auto font-mono text-[11px] opacity-65">
+                1:1
+              </span>
+            </SelectItem>
+            <SelectItem value="all" className="text-xs font-medium">
+              {t('Identity2026.showcase.allFormats', 'Wszystkie układy')}
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+
+      <Select
+        items={colorItems}
+        value={selectedColor}
+        onValueChange={(value) => {
+          if (isShowcaseColor(value)) onChangeColor(value);
+        }}
+      >
+        <SelectTrigger
+          aria-label={t(
+            'Identity2026.showcase.colorLabel',
+            'Wybierz kolorystykę logotypu'
+          )}
+          className={SHOWCASE_TRIGGER_CLASS}
+        >
+          <ColorSwatchDot color={selectedColor} brand={selectedBrand} />
+          <span className="hidden opacity-70 sm:inline">
+            {t('Identity2026.showcase.colorPrefix', 'Kolor:')}
+          </span>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectGroup>
+            <SelectLabel>
+              {t('Identity2026.showcase.colorGroupLabel', 'Kolorystyka')}
+            </SelectLabel>
+            <SelectItem value="brand" className="text-xs">
+              <ColorSwatchDot color="brand" brand={selectedBrand} />
+              <span>{brandDropdownOptionLabel}</span>
+            </SelectItem>
+            <SelectItem value="light" className="text-xs">
+              <ColorSwatchDot color="light" />
+              <span>
+                {t('Identity2026.showcase.colorLightDesc', 'Jasny (Biały)')}
+              </span>
+            </SelectItem>
+            <SelectItem value="dark" className="text-xs">
+              <ColorSwatchDot color="dark" />
+              <span>
+                {t('Identity2026.showcase.colorDarkDesc', 'Ciemny (Grafit)')}
+              </span>
+            </SelectItem>
+            <SelectItem value="all" className="text-xs font-medium">
+              <ColorSwatchDot color="all" />
+              <span>
+                {t('Identity2026.showcase.allColors', 'Wszystkie kolory')}
+              </span>
+            </SelectItem>
+          </SelectGroup>
+        </SelectContent>
+      </Select>
+    </ButtonGroup>
+  );
+}
+
+function ShowcaseFooterSummary({
+  isZipBundle,
+  zipFilename,
+  matchedTypes,
+  matchedAssets,
+  singleAsset,
+  singleType,
+  singleCopiedMode,
+  onCopyAsset,
+}: {
+  isZipBundle: boolean;
+  zipFilename: string;
+  matchedTypes: LogoFormat[];
+  matchedAssets: LogoAsset[];
+  singleAsset: LogoAsset;
+  singleType: LogoFormat;
+  singleCopiedMode: CopiedMode | null;
+  onCopyAsset: (asset: LogoAsset, format: LogoFormat) => void;
+}) {
+  const { t } = useTranslation();
+
+  if (isZipBundle) {
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+        <span className="font-mono">{zipFilename}</span>
+        <span aria-hidden="true">•</span>
+        <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {matchedTypes.map((type) => (
+            <span
+              key={type}
+              className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60"
+            >
+              {matchedTypes.length > 1 ? `${type}/` : type.toUpperCase()} (
+              {matchedAssets.length})
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const canCopySingleFile = supportsClipboardForFormat(singleType);
+  const sizeLabel =
+    singleType === 'svg'
+      ? getFormatOption('svg').badgeText
+      : singleAsset.rasterDimensions;
+  const copyLabel = canCopySingleFile
+    ? t('Identity2026.copyFile', 'Kopiuj plik')
+    : t('Identity2026.copyUrl', 'Kopiuj URL');
+  const copiedLabel =
+    singleCopiedMode === 'file'
+      ? t('Identity2026.copiedFile', 'Skopiowano plik!')
+      : t('Identity2026.copiedUrl', 'Skopiowano URL!');
+
+  return (
+    <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
+      <span className="font-mono">
+        {getAssetFilename(singleAsset, singleType)} • {sizeLabel}
+      </span>
+      {singleAsset.lang === 'universal' && (
+        <span className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60">
+          {t('Identity2026.showcase.universalLang', 'PL / EN')}
+        </span>
+      )}
+      <span aria-hidden="true" className="hidden sm:inline">
+        •
+      </span>
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="ghost"
+          size="xs"
+          nativeButton={false}
+          className="cursor-pointer gap-1"
+          render={
+            <a
+              href={getAssetPath(singleAsset, singleType)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <RiExternalLinkLine aria-hidden="true" className="size-3.5" />
+              <span>Podgląd</span>
+            </a>
+          }
+        />
+        <Button
+          variant="ghost"
+          size="xs"
+          type="button"
+          onClick={() => onCopyAsset(singleAsset, singleType)}
+          className="cursor-pointer gap-1"
+        >
+          {singleCopiedMode ? (
+            <>
+              <RiCheckLine
+                aria-hidden="true"
+                className="size-3.5 text-emerald-700 dark:text-emerald-400"
+              />
+              <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                {copiedLabel}
+              </span>
+            </>
+          ) : (
+            <>
+              <RiFileCopyLine aria-hidden="true" className="size-3.5" />
+              <span>{copyLabel}</span>
+            </>
+          )}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function LogoShowcaseSection({
+  sectionRef,
+  selectedBrand,
+  selectedLanguage,
+  selectedType,
+  selectedLayout,
+  selectedColor,
+  onChangeBrand,
+  onChangeLanguage,
+  onChangeType,
+  onChangeLayout,
+  onChangeColor,
+  onSelectSingleAsset,
+  copiedState,
+  onCopyAsset,
+}: LogoShowcaseProps) {
+  const { t } = useTranslation();
+
+  const typeItems: Record<ShowcaseType, string> = {
+    svg: 'SVG',
+    webp: 'WebP',
+    png: 'PNG',
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const layoutItems: Record<ShowcaseLayout, string> = {
+    horizontal: t('Identity2026.showcase.layoutHorizontal', 'Horyzontalny'),
+    symmetric: t('Identity2026.showcase.layoutSymmetric', 'Symetryczny'),
+    sygnet: t('Identity2026.showcase.layoutSygnet', 'Sygnet'),
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const brandColorShortLabel = getBrandColorShortLabel(selectedBrand, t);
+
+  const colorItems: Record<ShowcaseColor, string> = {
+    brand: brandColorShortLabel,
+    light: t('Identity2026.showcase.colorLight', 'Jasny'),
+    dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
+    all: t('Identity2026.showcase.allOption', 'Wszystkie'),
+  };
+
+  const matchedAssets = filterLogoAssets({
+    brand: selectedBrand,
+    layout: selectedLayout,
+    color: selectedColor,
+    language: selectedLanguage,
+  });
+
+  const matchedTypes: LogoFormat[] =
+    selectedType === 'all' ? ['svg', 'webp', 'png'] : [selectedType];
+
+  const totalFiles = matchedAssets.length * matchedTypes.length;
+  const isZipBundle = totalFiles > 1;
+  const singleAsset = matchedAssets[0];
+  const singleType = matchedTypes[0];
+  const singleCopyKey = `${singleAsset.id}-${singleType}`;
+  const singleCopiedMode =
+    copiedState?.key === singleCopyKey ? copiedState.mode : null;
+
+  const zipFilename = getZipFilename({
+    brand: selectedBrand,
+    layout: selectedLayout,
+    color: selectedColor,
+    language: selectedLanguage,
+    type: selectedType,
+  });
+
+  const { isPackingZip, zipJustDownloaded, handleDownloadZip } =
+    useZipBundleDownload({
+      matchedAssets,
+      matchedTypes,
+      zipFilename,
+    });
+
+  const ambientGlowClass =
+    selectedBrand === 'all'
+      ? 'bg-(image:--primary-gradient)'
+      : getBrandDefinition(selectedBrand).glowClassName;
+
+  const horizontalRatioHint = getHorizontalRatioHint(
+    selectedBrand,
+    selectedLanguage
+  );
+
+  const brandDropdownOptionLabel = getBrandDropdownOptionLabel(
+    selectedBrand,
+    brandColorShortLabel
+  );
+
+  return (
     <section
       ref={sectionRef}
       id="konfigurator-logo"
@@ -503,530 +1243,57 @@ function LogoShowcaseSection({
         />
 
         <div className="relative flex flex-col items-center gap-6">
-          <div className="flex w-full max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div
-              role="group"
-              aria-label={t(
-                'Identity2026.showcase.brandLabel',
-                'Wybierz markę lub sekcję'
-              )}
-              className="flex flex-wrap items-center gap-1.5"
-            >
-              {brandOptions.map((option) => {
-                const isActive = selectedBrand === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => onChangeBrand(option.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      isActive
-                        ? 'bg-foreground text-background shadow-xs'
-                        : 'border border-border/60 bg-background/70 text-foreground/80 hover:bg-background hover:text-foreground'
-                    }`}
-                  >
-                    <BrandSwatchDot brand={option.id} />
-                    <span>{option.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+          <ShowcaseFilterPills
+            selectedBrand={selectedBrand}
+            selectedLanguage={selectedLanguage}
+            onChangeBrand={onChangeBrand}
+            onChangeLanguage={onChangeLanguage}
+          />
 
-            <div
-              role="group"
-              aria-label={t(
-                'Identity2026.showcase.languageLabel',
-                'Wybierz język logotypu'
-              )}
-              className="inline-flex w-fit items-center rounded-full border border-border/60 bg-background/70 p-0.5"
-            >
-              {languageOptions.map((option) => {
-                const isActive = selectedLanguage === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    aria-pressed={isActive}
-                    onClick={() => onChangeLanguage(option.id)}
-                    className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                      isActive
-                        ? 'bg-foreground text-background shadow-xs'
-                        : 'text-foreground/75 hover:text-foreground'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="w-full max-w-3xl">
-            <div
-              className={`relative flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
-            >
-              {!hasMixedContrast && (
-                <div className="absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground pointer-events-none" />
-              )}
-
-              <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className={`text-[11px] font-medium px-2.5 py-1 rounded-full backdrop-blur-sm ${
-                    isCanvasSurfaceDark
-                      ? 'bg-black/30 text-white/90 border border-white/10'
-                      : 'bg-neutral-100/90 text-neutral-700 border border-neutral-200/80 dark:bg-neutral-800/90 dark:text-neutral-200 dark:border-neutral-700/80'
-                  }`}
-                >
-                  {matchedAssets.length === 1
-                    ? singleAsset.name
-                    : t(
-                        'Identity2026.showcase.bundlePreview',
-                        'Podgląd wariantów w paczce ({{count}})',
-                        { count: matchedAssets.length }
-                      )}
-                </span>
-
-                <span
-                  className={`text-[10px] font-mono px-2.5 py-1 rounded-full uppercase tracking-wider backdrop-blur-sm ${
-                    isCanvasSurfaceDark
-                      ? 'bg-black/30 text-white/85 border border-white/10'
-                      : 'bg-neutral-100/90 text-neutral-600 border border-neutral-200/80 dark:bg-neutral-800/90 dark:text-neutral-300 dark:border-neutral-700/80'
-                  }`}
-                >
-                  {selectedType === 'all'
-                    ? 'SVG • WebP • PNG'
-                    : matchedAssets.length === 1
-                      ? singleType === 'svg'
-                        ? getFormatOption('svg').badgeText
-                        : `${getFormatOption(singleType).label} • ${singleAsset.rasterDimensions}`
-                      : getFormatOption(singleType).label}
-                </span>
-              </div>
-
-              {matchedAssets.length === 1 ? (
-                <div
-                  className={`relative z-10 flex max-w-full items-center justify-center ${
-                    singleAsset.layout === 'horizontal'
-                      ? 'w-full max-w-[520px]'
-                      : 'w-fit'
-                  }`}
-                >
-                  <img
-                    src={getAssetPath(singleAsset, 'svg')}
-                    alt={singleAsset.name}
-                    width={singleAsset.intrinsicWidth}
-                    height={singleAsset.intrinsicHeight}
-                    decoding="async"
-                    className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset, 'showcase-single')}`}
-                  />
-                </div>
-              ) : (
-                <ScrollArea className="relative z-10 w-full rounded-xl">
-                  <div className="mx-auto flex w-max items-center gap-6 px-2 pt-2 pb-5">
-                    {matchedAssets.map((asset) => {
-                      const tileColorLabel =
-                        asset.color === 'brand'
-                          ? asset.brand === 'knpimi'
-                            ? t(
-                                'Identity2026.showcase.colorGradient',
-                                'Gradient'
-                              )
-                            : t(
-                                'Identity2026.showcase.colorBrandSection',
-                                'Kolor'
-                              )
-                          : colorItems[asset.color];
-                      const brandPrefix =
-                        selectedBrand === 'all'
-                          ? `${getBrandDefinition(asset.brand).label} • `
-                          : '';
-                      const langSuffix =
-                        selectedLanguage === 'all' && asset.lang !== 'universal'
-                          ? ` • ${asset.lang.toUpperCase()}`
-                          : '';
-
-                      return (
-                        <button
-                          key={asset.id}
-                          type="button"
-                          onClick={() => onSelectSingleAsset(asset)}
-                          className={`group/tile relative flex shrink-0 cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl p-4 transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                            isCanvasSurfaceDark
-                              ? 'border border-white/10 bg-white/[0.04] hover:border-white/30 hover:bg-white/[0.1]'
-                              : 'border border-black/[0.08] bg-black/[0.02] hover:border-black/25 hover:bg-black/[0.05]'
-                          }`}
-                          title={asset.name}
-                        >
-                          <img
-                            src={getAssetPath(asset, 'svg')}
-                            alt={asset.name}
-                            width={asset.intrinsicWidth}
-                            height={asset.intrinsicHeight}
-                            loading="lazy"
-                            decoding="async"
-                            className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset, 'showcase-strip')}`}
-                          />
-                          <span
-                            className={`text-xs font-mono transition-colors ${
-                              isCanvasSurfaceDark
-                                ? 'text-white/75 group-hover/tile:text-white'
-                                : 'text-neutral-600 group-hover/tile:text-neutral-950'
-                            }`}
-                          >
-                            {brandPrefix}
-                            {layoutItems[asset.layout]} • {tileColorLabel}
-                            {langSuffix}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <ScrollBar orientation="horizontal" />
-                </ScrollArea>
-              )}
-            </div>
-          </div>
+          <ShowcasePreviewCanvas
+            matchedAssets={matchedAssets}
+            selectedBrand={selectedBrand}
+            selectedLanguage={selectedLanguage}
+            selectedType={selectedType}
+            singleType={singleType}
+            layoutItems={layoutItems}
+            colorItems={colorItems}
+            onSelectSingleAsset={onSelectSingleAsset}
+          />
 
           <div className="flex flex-col items-center gap-3 w-full">
-            <ButtonGroup className="max-w-full shadow-xs rounded-4xl">
-              {isZipBundle ? (
-                <Button
-                  size="default"
-                  type="button"
-                  disabled={isPackingZip}
-                  onClick={handleDownloadZip}
-                  className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
-                >
-                  {isPackingZip ? (
-                    <RiLoader4Line
-                      aria-hidden="true"
-                      className="h-4 w-4 animate-spin"
-                    />
-                  ) : zipJustDownloaded ? (
-                    <RiCheckLine
-                      aria-hidden="true"
-                      className="h-4 w-4 text-emerald-600 dark:text-emerald-400"
-                    />
-                  ) : (
-                    <RiFolderZipLine aria-hidden="true" className="h-4 w-4" />
-                  )}
-                  <span>
-                    {isPackingZip
-                      ? t('Identity2026.showcase.packingZip', 'Pakowanie...')
-                      : zipJustDownloaded
-                        ? t(
-                            'Identity2026.showcase.downloadedZip',
-                            'Pobrano ZIP!'
-                          )
-                        : t(
-                            'Identity2026.showcase.downloadZip',
-                            'Pobierz ZIP ({{count}})',
-                            { count: totalFiles }
-                          )}
-                  </span>
-                </Button>
-              ) : (
-                <Button
-                  size="default"
-                  nativeButton={false}
-                  className="cursor-pointer gap-1.5 px-3 text-xs sm:px-4 sm:text-sm"
-                  render={
-                    <a
-                      href={getAssetPath(singleAsset, singleType)}
-                      download={getAssetFilename(singleAsset, singleType)}
-                    >
-                      <RiDownloadLine aria-hidden="true" className="h-4 w-4" />
-                      <span>{t('Identity2026.download', 'Pobierz')}</span>
-                    </a>
-                  }
-                />
-              )}
+            <ShowcaseControlsBar
+              isZipBundle={isZipBundle}
+              totalFiles={totalFiles}
+              isPackingZip={isPackingZip}
+              zipJustDownloaded={zipJustDownloaded}
+              onDownloadZip={handleDownloadZip}
+              singleAsset={singleAsset}
+              singleType={singleType}
+              selectedBrand={selectedBrand}
+              selectedType={selectedType}
+              selectedLayout={selectedLayout}
+              selectedColor={selectedColor}
+              typeItems={typeItems}
+              layoutItems={layoutItems}
+              colorItems={colorItems}
+              horizontalRatioHint={horizontalRatioHint}
+              brandDropdownOptionLabel={brandDropdownOptionLabel}
+              onChangeType={onChangeType}
+              onChangeLayout={onChangeLayout}
+              onChangeColor={onChangeColor}
+            />
 
-              <Select
-                items={typeItems}
-                value={selectedType}
-                onValueChange={(value) => {
-                  if (
-                    value === 'svg' ||
-                    value === 'webp' ||
-                    value === 'png' ||
-                    value === 'all'
-                  ) {
-                    onChangeType(value);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  aria-label={t(
-                    'Identity2026.showcase.typeLabel',
-                    'Wybierz typ pliku'
-                  )}
-                  className={triggerClassName}
-                >
-                  <span className="hidden opacity-70 sm:inline">
-                    {t('Identity2026.showcase.typePrefix', 'Typ:')}
-                  </span>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>
-                      {t('Identity2026.showcase.typeGroupLabel', 'Typ pliku')}
-                    </SelectLabel>
-                    <SelectItem value="svg" className="text-xs">
-                      <span className="font-mono font-semibold">SVG</span>
-                      <span className="ml-auto text-[11px] opacity-65">
-                        Wektor
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="webp" className="text-xs">
-                      <span className="font-mono font-semibold">WebP</span>
-                      <span className="ml-auto text-[11px] opacity-65">
-                        Web
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="png" className="text-xs">
-                      <span className="font-mono font-semibold">PNG</span>
-                      <span className="ml-auto text-[11px] opacity-65">
-                        Raster
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="all" className="text-xs font-medium">
-                      <span>
-                        {t(
-                          'Identity2026.showcase.allTypes',
-                          'Wszystkie (SVG, WebP, PNG)'
-                        )}
-                      </span>
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              <Select
-                items={layoutItems}
-                value={selectedLayout}
-                onValueChange={(value) => {
-                  if (
-                    value === 'horizontal' ||
-                    value === 'symmetric' ||
-                    value === 'sygnet' ||
-                    value === 'all'
-                  ) {
-                    onChangeLayout(value);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  aria-label={t(
-                    'Identity2026.showcase.formatLabel',
-                    'Wybierz format logotypu'
-                  )}
-                  className={triggerClassName}
-                >
-                  <span className="hidden opacity-70 sm:inline">
-                    {t('Identity2026.showcase.formatPrefix', 'Format:')}
-                  </span>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>
-                      {t(
-                        'Identity2026.showcase.formatGroupLabel',
-                        'Format logotypu'
-                      )}
-                    </SelectLabel>
-                    <SelectItem value="horizontal" className="text-xs">
-                      <span>{layoutItems.horizontal}</span>
-                      <span className="ml-auto font-mono text-[11px] opacity-65">
-                        {horizontalRatioHint}
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="symmetric" className="text-xs">
-                      <span>{layoutItems.symmetric}</span>
-                      <span className="ml-auto font-mono text-[11px] opacity-65">
-                        1.4:1
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="sygnet" className="text-xs">
-                      <span>{layoutItems.sygnet}</span>
-                      <span className="ml-auto font-mono text-[11px] opacity-65">
-                        1:1
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="all" className="text-xs font-medium">
-                      {t(
-                        'Identity2026.showcase.allFormats',
-                        'Wszystkie układy'
-                      )}
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-
-              <Select
-                items={colorItems}
-                value={selectedColor}
-                onValueChange={(value) => {
-                  if (
-                    value === 'brand' ||
-                    value === 'light' ||
-                    value === 'dark' ||
-                    value === 'all'
-                  ) {
-                    onChangeColor(value);
-                  }
-                }}
-              >
-                <SelectTrigger
-                  aria-label={t(
-                    'Identity2026.showcase.colorLabel',
-                    'Wybierz kolorystykę logotypu'
-                  )}
-                  className={triggerClassName}
-                >
-                  <ColorSwatchDot color={selectedColor} brand={selectedBrand} />
-                  <span className="hidden opacity-70 sm:inline">
-                    {t('Identity2026.showcase.colorPrefix', 'Kolor:')}
-                  </span>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectLabel>
-                      {t(
-                        'Identity2026.showcase.colorGroupLabel',
-                        'Kolorystyka'
-                      )}
-                    </SelectLabel>
-                    <SelectItem value="brand" className="text-xs">
-                      <ColorSwatchDot color="brand" brand={selectedBrand} />
-                      <span>{brandDropdownOptionLabel}</span>
-                    </SelectItem>
-                    <SelectItem value="light" className="text-xs">
-                      <ColorSwatchDot color="light" />
-                      <span>
-                        {t(
-                          'Identity2026.showcase.colorLightDesc',
-                          'Jasny (Biały)'
-                        )}
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="dark" className="text-xs">
-                      <ColorSwatchDot color="dark" />
-                      <span>
-                        {t(
-                          'Identity2026.showcase.colorDarkDesc',
-                          'Ciemny (Grafit)'
-                        )}
-                      </span>
-                    </SelectItem>
-                    <SelectItem value="all" className="text-xs font-medium">
-                      <ColorSwatchDot color="all" />
-                      <span>
-                        {t(
-                          'Identity2026.showcase.allColors',
-                          'Wszystkie kolory'
-                        )}
-                      </span>
-                    </SelectItem>
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </ButtonGroup>
-
-            {isZipBundle ? (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-                <span className="font-mono">{zipFilename}</span>
-                <span aria-hidden="true">•</span>
-                <div className="flex flex-wrap items-center justify-center gap-1.5">
-                  {matchedTypes.map((type) => (
-                    <span
-                      key={type}
-                      className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60"
-                    >
-                      {matchedTypes.length > 1
-                        ? `${type}/`
-                        : type.toUpperCase()}{' '}
-                      ({matchedAssets.length})
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
-                <span className="font-mono">
-                  {getAssetFilename(singleAsset, singleType)} •{' '}
-                  {singleType === 'svg'
-                    ? getFormatOption('svg').badgeText
-                    : singleAsset.rasterDimensions}
-                </span>
-                {singleAsset.lang === 'universal' && (
-                  <span className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60">
-                    {t('Identity2026.showcase.universalLang', 'PL / EN')}
-                  </span>
-                )}
-                <span aria-hidden="true" className="hidden sm:inline">
-                  •
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    nativeButton={false}
-                    className="cursor-pointer gap-1"
-                    render={
-                      <a
-                        href={getAssetPath(singleAsset, singleType)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        <RiExternalLinkLine
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />
-                        <span>Podgląd</span>
-                      </a>
-                    }
-                  />
-                  <Button
-                    variant="ghost"
-                    size="xs"
-                    type="button"
-                    onClick={() => onCopyAsset(singleAsset, singleType)}
-                    className="cursor-pointer gap-1"
-                  >
-                    {singleCopiedMode ? (
-                      <>
-                        <RiCheckLine
-                          aria-hidden="true"
-                          className="size-3.5 text-emerald-700 dark:text-emerald-400"
-                        />
-                        <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                          {singleCopiedMode === 'file'
-                            ? t('Identity2026.copiedFile', 'Skopiowano plik!')
-                            : t('Identity2026.copiedUrl', 'Skopiowano URL!')}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <RiFileCopyLine
-                          aria-hidden="true"
-                          className="size-3.5"
-                        />
-                        <span>
-                          {canCopySingleFile
-                            ? t('Identity2026.copyFile', 'Kopiuj plik')
-                            : t('Identity2026.copyUrl', 'Kopiuj URL')}
-                        </span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </div>
-            )}
+            <ShowcaseFooterSummary
+              isZipBundle={isZipBundle}
+              zipFilename={zipFilename}
+              matchedTypes={matchedTypes}
+              matchedAssets={matchedAssets}
+              singleAsset={singleAsset}
+              singleType={singleType}
+              singleCopiedMode={singleCopiedMode}
+              onCopyAsset={onCopyAsset}
+            />
           </div>
         </div>
       </Card>

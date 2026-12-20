@@ -112,6 +112,329 @@ function isSubitemNew(route: AnyRoute, now: number): boolean {
 const newSubitemBadgeClass =
   'h-4.5 shrink-0 border-transparent bg-(image:--primary-button-gradient) px-1.5 py-0 text-[10px] font-semibold tracking-wide text-white uppercase';
 
+function normalizePath(p: string): string {
+  return p.length > 1 ? p.replace(/\/+$/, '') : p;
+}
+
+// i18next-instrument-ignore-next-line
+function getLocationHighlightClass(
+  normalizedLocation: string,
+  path: string
+): string {
+  return normalizedLocation === normalizePath(path)
+    ? 'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text text-transparent svg_helper'
+    : '';
+}
+
+function getTopLevelNavRoutes(routes: AnyRoute[]): AnyRoute[] {
+  return routes
+    .filter((route) => {
+      const isDynamic = route.path?.includes('$');
+      const isHidden = route.options?.staticData?.hideInNav;
+      return !isDynamic && !isHidden;
+    })
+    .sort(compareRoutesByOrder);
+}
+
+function getHeaderLogos(
+  actualTheme: 'light' | 'dark',
+  isIndex: boolean,
+  isMobile: boolean,
+  isScrolled: boolean
+) {
+  // i18next-instrument-ignore-next-line
+  const stateString = `${actualTheme === 'light' ? '0' : '1'}${Number(isIndex)}${Number(isMobile)}${Number(isScrolled)}`;
+  return {
+    currentLogo: knpimiLogos[stateString] ?? knpimi_text,
+    currentPkLogo: pkLogos[stateString] ?? pkLogo,
+  };
+}
+
+function getSectionDotClass(path: string): string | undefined {
+  if (!path.startsWith('/sections/')) {
+    return undefined;
+  }
+  return sectionColorsByPath[path.slice('/sections/'.length) as SectionPath]
+    ?.dot;
+}
+
+function MobileNavSubmenu({
+  submenuId,
+  validChildren,
+  location,
+  now,
+  onNavigate,
+}: {
+  submenuId: string;
+  validChildren: AnyRoute[];
+  location: string;
+  now: number;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <ul
+      id={submenuId}
+      className="mt-1 ml-4 flex flex-col gap-1 border-l-2 border-border/70 pl-3"
+    >
+      {validChildren.map((child: AnyRoute) => {
+        const childInfo = getRouteInfo(child);
+        const isChildActive = location === childInfo.path;
+        const isChildNew = isSubitemNew(child, now);
+        const sectionDot = getSectionDotClass(childInfo.path);
+
+        return (
+          <li key={childInfo.path}>
+            <Link
+              to={childInfo.path}
+              onClick={onNavigate}
+              aria-current={isChildActive ? 'page' : undefined}
+              className={cn(
+                'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                isChildActive
+                  ? 'bg-muted/75'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted'
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'size-2 shrink-0 rounded-full',
+                  sectionDot ??
+                    (isChildActive
+                      ? 'bg-(image:--primary-gradient)'
+                      : 'bg-muted-foreground/45')
+                )}
+              />
+              {isChildNew && (
+                <Badge variant="secondary" className={newSubitemBadgeClass}>
+                  {t('Header.newBadge', 'Nowe')}
+                </Badge>
+              )}
+              <span
+                className={cn(
+                  isChildActive &&
+                    'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
+                )}
+              >
+                {t(childInfo.titleKey, childInfo.title) as string}
+              </span>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function getMobileGroupStyles(isExactActive: boolean, hasActiveChild: boolean) {
+  if (isExactActive) {
+    return {
+      containerClass: 'bg-muted/75',
+      labelClass:
+        'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent',
+    };
+  }
+  if (hasActiveChild) {
+    return {
+      containerClass: 'bg-muted/45',
+      labelClass: 'font-semibold',
+    };
+  }
+  return {
+    containerClass: 'hover:bg-muted/60',
+    labelClass: '',
+  };
+}
+
+function MobileNavLeafItem({
+  path,
+  label,
+  isExactActive,
+  onNavigate,
+}: {
+  path: string;
+  label: string;
+  isExactActive: boolean;
+  onNavigate: () => void;
+}) {
+  return (
+    <li>
+      <Link
+        to={path}
+        onClick={onNavigate}
+        aria-current={isExactActive ? 'page' : undefined}
+        className={cn(
+          'flex min-h-12 items-center justify-between rounded-xl px-4 py-2.5 text-base font-medium transition-colors',
+          isExactActive
+            ? 'bg-muted/75'
+            : 'text-foreground hover:bg-muted/60 active:bg-muted'
+        )}
+      >
+        <span
+          className={cn(
+            'uppercase tracking-wide',
+            isExactActive &&
+              'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
+          )}
+        >
+          {label}
+        </span>
+        {isExactActive && (
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 rounded-full bg-(image:--primary-gradient)"
+          />
+        )}
+      </Link>
+    </li>
+  );
+}
+
+function MobileNavItem({
+  route,
+  location,
+  now,
+  expandedGroups,
+  onToggleGroup,
+  onNavigate,
+}: {
+  route: AnyRoute;
+  location: string;
+  now: number;
+  expandedGroups: Record<string, boolean>;
+  onToggleGroup: (path: string, nextExpanded: boolean) => void;
+  onNavigate: () => void;
+}) {
+  const { t } = useTranslation();
+  const { path, title, titleKey } = getRouteInfo(route);
+  const validChildren = getValidChildren(route);
+  const label = t(titleKey, title) as string;
+  const isExactActive = location === path;
+
+  if (validChildren.length === 0) {
+    return (
+      <MobileNavLeafItem
+        path={path}
+        label={label}
+        isExactActive={isExactActive}
+        onNavigate={onNavigate}
+      />
+    );
+  }
+
+  const hasActiveChild = validChildren.some(
+    (child) => getRouteInfo(child).path === location
+  );
+  const isExpanded = expandedGroups[path] ?? (isExactActive || hasActiveChild);
+  const submenuId = `mobile-submenu-${path.replace(/[^a-z0-9]+/gi, '-')}`;
+  const { containerClass, labelClass } = getMobileGroupStyles(
+    isExactActive,
+    hasActiveChild
+  );
+  const toggleLabel = isExpanded
+    ? t('Header.collapseSubmenu', 'Zwiń podmenu {{title}}', { title: label })
+    : t('Header.expandSubmenu', 'Rozwiń podmenu {{title}}', { title: label });
+
+  return (
+    <li>
+      <div
+        className={cn(
+          'flex items-center rounded-xl transition-colors',
+          containerClass
+        )}
+      >
+        <Link
+          to={path}
+          onClick={onNavigate}
+          aria-current={isExactActive ? 'page' : undefined}
+          className="flex min-h-12 flex-1 items-center gap-2 rounded-l-xl px-4 py-2.5 text-base font-medium"
+        >
+          <span className={cn('uppercase tracking-wide', labelClass)}>
+            {label}
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => onToggleGroup(path, !isExpanded)}
+          aria-expanded={isExpanded}
+          aria-controls={submenuId}
+          aria-label={toggleLabel}
+          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-r-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <RiArrowDownSLine
+            aria-hidden="true"
+            className={cn(
+              'size-5 transition-transform duration-200 motion-reduce:transition-none',
+              isExpanded && 'rotate-180'
+            )}
+          />
+        </button>
+      </div>
+
+      {isExpanded && (
+        <MobileNavSubmenu
+          submenuId={submenuId}
+          validChildren={validChildren}
+          location={location}
+          now={now}
+          onNavigate={onNavigate}
+        />
+      )}
+    </li>
+  );
+}
+
+function MobileThemePicker({
+  theme,
+  setTheme,
+}: {
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <DrawerFooter className="border-t border-border/60 bg-muted/25 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <p
+        id="mobile-theme-label"
+        className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
+      >
+        {t('Header.theme', 'MOTYW')}
+      </p>
+      <div
+        role="group"
+        aria-labelledby="mobile-theme-label"
+        className="grid grid-cols-3 gap-1.5 rounded-xl bg-muted/70 p-1"
+      >
+        {themes.map((possibleTheme) => {
+          const isSelected = theme === possibleTheme;
+          const ThemeIcon = themeIcons[possibleTheme];
+
+          return (
+            <button
+              key={possibleTheme}
+              type="button"
+              aria-pressed={isSelected}
+              onClick={() => setTheme(possibleTheme)}
+              className={cn(
+                'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors',
+                isSelected
+                  ? 'bg-background font-semibold text-foreground shadow-sm ring-1 ring-border'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <ThemeIcon aria-hidden="true" className="size-4" />
+              <span>{t(`Header.${possibleTheme}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+    </DrawerFooter>
+  );
+}
+
 interface MobileNavProps {
   navRoutes: AnyRoute[];
   location: string;
@@ -147,6 +470,10 @@ function MobileNav({
   };
 
   const closeDrawer = () => handleOpenChange(false);
+
+  const handleToggleGroup = (path: string, nextExpanded: boolean) => {
+    setExpandedGroups((prev) => ({ ...prev, [path]: nextExpanded }));
+  };
 
   const headerButtonClass = cn(
     'inline-flex size-11 cursor-pointer items-center justify-center rounded-xl transition-colors focus-visible:ring-[3px] focus-visible:outline-none',
@@ -227,231 +554,22 @@ function MobileNav({
           <DrawerContent className="flex-1 overflow-y-auto overscroll-contain px-3 py-4">
             <nav aria-label={t('Header.mobileNav', 'Menu główne')}>
               <ul className="flex flex-col gap-1.5">
-                {navRoutes.map((route) => {
-                  const { path, title, titleKey } = getRouteInfo(route);
-                  const validChildren = getValidChildren(route);
-                  const label = t(titleKey, title) as string;
-                  const isExactActive = location === path;
-
-                  if (validChildren.length === 0) {
-                    return (
-                      <li key={path}>
-                        <Link
-                          to={path}
-                          onClick={closeDrawer}
-                          aria-current={isExactActive ? 'page' : undefined}
-                          className={cn(
-                            'flex min-h-12 items-center justify-between rounded-xl px-4 py-2.5 text-base font-medium transition-colors',
-                            isExactActive
-                              ? 'bg-muted/75'
-                              : 'text-foreground hover:bg-muted/60 active:bg-muted'
-                          )}
-                        >
-                          <span
-                            className={cn(
-                              'uppercase tracking-wide',
-                              isExactActive &&
-                                'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
-                            )}
-                          >
-                            {label}
-                          </span>
-                          {isExactActive && (
-                            <span
-                              aria-hidden="true"
-                              className="size-2 shrink-0 rounded-full bg-(image:--primary-gradient)"
-                            />
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  }
-
-                  const hasActiveChild = validChildren.some(
-                    (child) => getRouteInfo(child).path === location
-                  );
-                  const isExpanded =
-                    expandedGroups[path] ?? (isExactActive || hasActiveChild);
-                  const submenuId = `mobile-submenu-${path.replace(/[^a-z0-9]+/gi, '-')}`;
-
-                  return (
-                    <li key={path}>
-                      <div
-                        className={cn(
-                          'flex items-center rounded-xl transition-colors',
-                          isExactActive
-                            ? 'bg-muted/75'
-                            : hasActiveChild
-                              ? 'bg-muted/45'
-                              : 'hover:bg-muted/60'
-                        )}
-                      >
-                        <Link
-                          to={path}
-                          onClick={closeDrawer}
-                          aria-current={isExactActive ? 'page' : undefined}
-                          className="flex min-h-12 flex-1 items-center gap-2 rounded-l-xl px-4 py-2.5 text-base font-medium"
-                        >
-                          <span
-                            className={cn(
-                              'uppercase tracking-wide',
-                              isExactActive
-                                ? 'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
-                                : hasActiveChild && 'font-semibold'
-                            )}
-                          >
-                            {label}
-                          </span>
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedGroups((prev) => ({
-                              ...prev,
-                              [path]: !isExpanded,
-                            }))
-                          }
-                          aria-expanded={isExpanded}
-                          aria-controls={submenuId}
-                          aria-label={
-                            isExpanded
-                              ? t(
-                                  'Header.collapseSubmenu',
-                                  'Zwiń podmenu {{title}}',
-                                  { title: label }
-                                )
-                              : t(
-                                  'Header.expandSubmenu',
-                                  'Rozwiń podmenu {{title}}',
-                                  { title: label }
-                                )
-                          }
-                          className="inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-r-xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        >
-                          <RiArrowDownSLine
-                            aria-hidden="true"
-                            className={cn(
-                              'size-5 transition-transform duration-200 motion-reduce:transition-none',
-                              isExpanded && 'rotate-180'
-                            )}
-                          />
-                        </button>
-                      </div>
-
-                      {isExpanded && (
-                        <ul
-                          id={submenuId}
-                          className="mt-1 ml-4 flex flex-col gap-1 border-l-2 border-border/70 pl-3"
-                        >
-                          {validChildren.map((child: AnyRoute) => {
-                            const childInfo = getRouteInfo(child);
-                            const isChildActive = location === childInfo.path;
-                            const isChildNew = isSubitemNew(child, now);
-                            const sectionDot = childInfo.path.startsWith(
-                              '/sections/'
-                            )
-                              ? sectionColorsByPath[
-                                  childInfo.path.slice(
-                                    '/sections/'.length
-                                  ) as SectionPath
-                                ]?.dot
-                              : undefined;
-
-                            return (
-                              <li key={childInfo.path}>
-                                <Link
-                                  to={childInfo.path}
-                                  onClick={closeDrawer}
-                                  aria-current={
-                                    isChildActive ? 'page' : undefined
-                                  }
-                                  className={cn(
-                                    'flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                                    isChildActive
-                                      ? 'bg-muted/75'
-                                      : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted'
-                                  )}
-                                >
-                                  <span
-                                    aria-hidden="true"
-                                    className={cn(
-                                      'size-2 shrink-0 rounded-full',
-                                      sectionDot ??
-                                        (isChildActive
-                                          ? 'bg-(image:--primary-gradient)'
-                                          : 'bg-muted-foreground/45')
-                                    )}
-                                  />
-                                  {isChildNew && (
-                                    <Badge
-                                      variant="secondary"
-                                      className={newSubitemBadgeClass}
-                                    >
-                                      {t('Header.newBadge', 'Nowe')}
-                                    </Badge>
-                                  )}
-                                  <span
-                                    className={cn(
-                                      isChildActive &&
-                                        'bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
-                                    )}
-                                  >
-                                    {
-                                      t(
-                                        childInfo.titleKey,
-                                        childInfo.title
-                                      ) as string
-                                    }
-                                  </span>
-                                </Link>
-                              </li>
-                            );
-                          })}
-                        </ul>
-                      )}
-                    </li>
-                  );
-                })}
+                {navRoutes.map((route) => (
+                  <MobileNavItem
+                    key={getRouteInfo(route).path}
+                    route={route}
+                    location={location}
+                    now={now}
+                    expandedGroups={expandedGroups}
+                    onToggleGroup={handleToggleGroup}
+                    onNavigate={closeDrawer}
+                  />
+                ))}
               </ul>
             </nav>
           </DrawerContent>
 
-          <DrawerFooter className="border-t border-border/60 bg-muted/25 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <p
-              id="mobile-theme-label"
-              className="mb-2.5 text-xs font-semibold tracking-wider text-muted-foreground uppercase"
-            >
-              {t('Header.theme', 'MOTYW')}
-            </p>
-            <div
-              role="group"
-              aria-labelledby="mobile-theme-label"
-              className="grid grid-cols-3 gap-1.5 rounded-xl bg-muted/70 p-1"
-            >
-              {themes.map((possibleTheme) => {
-                const isSelected = theme === possibleTheme;
-                const ThemeIcon = themeIcons[possibleTheme];
-
-                return (
-                  <button
-                    key={possibleTheme}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => setTheme(possibleTheme)}
-                    className={cn(
-                      'flex min-h-11 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-xs font-medium transition-colors',
-                      isSelected
-                        ? 'bg-background font-semibold text-foreground shadow-sm ring-1 ring-border'
-                        : 'text-muted-foreground hover:text-foreground'
-                    )}
-                  >
-                    <ThemeIcon aria-hidden="true" className="size-4" />
-                    <span>{t(`Header.${possibleTheme}`)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </DrawerFooter>
+          <MobileThemePicker theme={theme} setTheme={setTheme} />
         </DrawerPopup>
       </Drawer>
     </div>
@@ -503,14 +621,302 @@ function getRouteInfo(route: AnyRoute) {
   return { path, title, titleKey };
 }
 
+function HeaderBrandLogos({
+  currentPkLogo,
+  currentLogo,
+  isMobile,
+}: {
+  currentPkLogo: string;
+  currentLogo: string;
+  isMobile: boolean;
+}) {
+  const { t } = useTranslation();
+  const logoSizeClass = isMobile
+    ? 'h-24 w-auto'
+    : 'h-15 xl:h-18 2xl:h-24 w-auto';
+
+  return (
+    <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+      <a
+        href="https://www.pk.edu.pl"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`${t('Header.pkLogoAlt', 'Politechnika Krakowska')} (${t('Common.opensInNewTab', 'otwiera się w nowej karcie')})`}
+        className="shrink-0"
+      >
+        <img
+          src={currentPkLogo}
+          alt=""
+          width={isMobile ? 425 : 961}
+          height={425}
+          decoding="async"
+          className={logoSizeClass}
+        />
+      </a>
+      <Link to={'/'} className="shrink-0">
+        <picture>
+          <source srcSet={currentLogo} />
+          <img
+            srcSet={currentLogo}
+            src={currentLogo}
+            alt={t('Header.logoAlt', 'KNPiMI Logo')}
+            width={isMobile ? 425 : 1575}
+            height={425}
+            decoding="async"
+            className={logoSizeClass}
+          />
+        </picture>
+      </Link>
+    </div>
+  );
+}
+
+function DesktopNavRouteItem({
+  route,
+  normalizedLocation,
+  now,
+}: {
+  route: AnyRoute;
+  normalizedLocation: string;
+  now: number;
+}) {
+  const { t } = useTranslation();
+  const { path, title, titleKey } = getRouteInfo(route);
+  const validChildren = getValidChildren(route);
+  const highlightClass = getLocationHighlightClass(normalizedLocation, path);
+
+  if (validChildren.length === 0) {
+    return (
+      <NavigationMenuItem key={`${path}`}>
+        <NavigationMenuLink
+          className="uppercase"
+          render={
+            <Link
+              to={path}
+              className={''}
+              activeProps={{
+                className: '',
+              }}
+            >
+              <span
+                className={cn(navigationMenuTextUnderlineStyle, highlightClass)}
+              >
+                {t(titleKey, title) as string}
+              </span>
+            </Link>
+          }
+        />
+      </NavigationMenuItem>
+    );
+  }
+
+  const isExactParent = normalizedLocation === normalizePath(path);
+
+  return (
+    <NavigationMenuItem key={`${path}`}>
+      <NavigationMenuTrigger
+        className={cn('uppercase', isExactParent && 'svg_helper')}
+      >
+        <span className={cn(navigationMenuTextUnderlineStyle, highlightClass)}>
+          {t(titleKey, title) as string}
+        </span>
+      </NavigationMenuTrigger>
+      <NavigationMenuContent>
+        {/* shadcn dropdowns need a container to dictate their width/layout */}
+        <ul className="z-20">
+          <li className="mb-1 border-b border-border/50 pb-1">
+            <NavigationMenuLink
+              className="w-full justify-start"
+              render={
+                <Link to={path}>
+                  <span
+                    className={cn(
+                      'font-semibold',
+                      navigationMenuTextUnderlineStyle,
+                      highlightClass
+                    )}
+                  >
+                    {t(titleKey, title) as string}
+                  </span>
+                </Link>
+              }
+            />
+          </li>
+          {validChildren.map((child: AnyRoute) => {
+            const childInfo = getRouteInfo(child);
+            const isChildNew = isSubitemNew(child, now);
+
+            return (
+              <li key={`${childInfo.path}`}>
+                <NavigationMenuLink
+                  className="w-full justify-start gap-2"
+                  render={
+                    <Link
+                      to={childInfo.path}
+                      className={''}
+                      activeProps={{
+                        className: '',
+                      }}
+                    >
+                      {isChildNew && (
+                        <Badge
+                          variant="secondary"
+                          className={newSubitemBadgeClass}
+                        >
+                          {t('Header.newBadge', 'Nowe')}
+                        </Badge>
+                      )}
+                      <span
+                        className={cn(
+                          navigationMenuTextUnderlineStyle,
+                          getLocationHighlightClass(
+                            normalizedLocation,
+                            childInfo.path
+                          )
+                        )}
+                      >
+                        {t(childInfo.titleKey, childInfo.title) as string}
+                      </span>
+                    </Link>
+                  }
+                ></NavigationMenuLink>
+              </li>
+            );
+          })}
+        </ul>
+      </NavigationMenuContent>
+    </NavigationMenuItem>
+  );
+}
+
+function DesktopThemeMenu({
+  actualTheme,
+  theme,
+  setTheme,
+  isSolidHeader,
+  quickThemeLabel,
+}: {
+  actualTheme: 'light' | 'dark';
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  isSolidHeader: boolean;
+  quickThemeLabel: string;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <>
+      <NavigationMenuItem>
+        <NavigationMenuLink
+          className="mr-0 cursor-pointer"
+          render={
+            <button
+              type="button"
+              className={`uppercase ${isSolidHeader ? 'text-primary' : ''}`}
+              onClick={() =>
+                setTheme(actualTheme === 'light' ? 'dark' : 'light')
+              }
+              aria-label={quickThemeLabel}
+            >
+              {actualTheme === 'dark' ? (
+                <RiMoonFill aria-hidden="true" />
+              ) : (
+                <RiSunFill aria-hidden="true" />
+              )}
+            </button>
+          }
+        ></NavigationMenuLink>
+      </NavigationMenuItem>
+      <NavigationMenuItem>
+        <NavigationMenuTrigger className="ml-2 uppercase">
+          <span className={navigationMenuTextUnderlineStyle}>
+            {t('Header.theme', 'THEME')}
+          </span>
+        </NavigationMenuTrigger>
+        <NavigationMenuContent>
+          <ul>
+            {themes.map((possibleTheme) => (
+              <li key={possibleTheme}>
+                <NavigationMenuLink
+                  className="w-full justify-start"
+                  render={
+                    <button
+                      type="button"
+                      aria-current={
+                        theme === possibleTheme ? 'true' : undefined
+                      }
+                      className="cursor-pointer"
+                      onClick={() => setTheme(possibleTheme)}
+                    >
+                      <span
+                        className={cn(
+                          navigationMenuTextUnderlineStyle,
+                          theme === possibleTheme &&
+                            'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
+                        )}
+                      >
+                        {t(`Header.${possibleTheme}`)}
+                      </span>
+                    </button>
+                  }
+                ></NavigationMenuLink>
+              </li>
+            ))}
+          </ul>
+        </NavigationMenuContent>
+      </NavigationMenuItem>
+    </>
+  );
+}
+
+function DesktopNav({
+  navRoutes,
+  normalizedLocation,
+  now,
+  actualTheme,
+  theme,
+  setTheme,
+  isSolidHeader,
+  quickThemeLabel,
+}: {
+  navRoutes: AnyRoute[];
+  normalizedLocation: string;
+  now: number;
+  actualTheme: 'light' | 'dark';
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  isSolidHeader: boolean;
+  quickThemeLabel: string;
+}) {
+  return (
+    <NavigationMenu positionMethod="fixed">
+      <NavigationMenuList>
+        {navRoutes.map((route) => (
+          <DesktopNavRouteItem
+            key={getRouteInfo(route).path}
+            route={route}
+            normalizedLocation={normalizedLocation}
+            now={now}
+          />
+        ))}
+        <DesktopThemeMenu
+          actualTheme={actualTheme}
+          theme={theme}
+          setTheme={setTheme}
+          isSolidHeader={isSolidHeader}
+          quickThemeLabel={quickThemeLabel}
+        />
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+}
+
 export default function Header() {
   const { t } = useTranslation();
   const routes = (routeTree.children || []) as AnyRoute[];
   const { actualTheme, theme, setTheme } = useTheme();
   const [now] = useState(() => Date.now());
-
   const ref = useRef(null);
-
   const location = useLocation().pathname;
   const isIndex = location === '/';
   const { isMobile, isScrolled } = useScrollAndWidth(
@@ -519,37 +925,18 @@ export default function Header() {
     1024
   );
 
-  // i18next-instrument-ignore-next-line
-  const stateString = `${actualTheme === 'light' ? '0' : '1'}${Number(isIndex)}${Number(isMobile)}${Number(isScrolled)}`;
-
-  const normalizePath = (p: string) =>
-    p.length > 1 ? p.replace(/\/+$/, '') : p;
   const normalizedLocation = normalizePath(location);
-
-  // i18next-instrument-ignore-next-line
-  const locationHighlight = (path: string) => {
-    return normalizedLocation === normalizePath(path)
-      ? 'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text text-transparent svg_helper'
-      : '';
-  };
-
-  const currentLogo = knpimiLogos[stateString] ?? knpimi_text;
-  const currentPkLogo = pkLogos[stateString] ?? pkLogo;
-
-  // 1. Filter top-level routes
-  const navRoutes = routes
-    .filter((route) => {
-      const isDynamic = route.path?.includes('$');
-      const isHidden = route.options?.staticData?.hideInNav;
-      return !isDynamic && !isHidden;
-    })
-    .sort(compareRoutesByOrder);
-
+  const { currentLogo, currentPkLogo } = getHeaderLogos(
+    actualTheme,
+    isIndex,
+    isMobile,
+    isScrolled
+  );
+  const navRoutes = getTopLevelNavRoutes(routes);
   const quickThemeLabel =
     actualTheme === 'dark'
       ? t('Header.switchToLight', 'Przełącz na motyw jasny')
       : t('Header.switchToDark', 'Przełącz na motyw ciemny');
-
   const isSolidHeader = isScrolled || !isIndex;
 
   return (
@@ -571,42 +958,11 @@ export default function Header() {
         )}
       />
       <nav className="relative z-10 mx-auto flex w-11/12 items-center justify-between p-4">
-        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-          <a
-            href="https://www.pk.edu.pl"
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`${t('Header.pkLogoAlt', 'Politechnika Krakowska')} (${t('Common.opensInNewTab', 'otwiera się w nowej karcie')})`}
-            className="shrink-0"
-          >
-            <img
-              src={currentPkLogo}
-              alt=""
-              width={isMobile ? 425 : 961}
-              height={425}
-              decoding="async"
-              className={
-                isMobile ? 'h-24 w-auto' : 'h-15 xl:h-18 2xl:h-24 w-auto'
-              }
-            />
-          </a>
-          <Link to={'/'} className="shrink-0">
-            <picture>
-              <source srcSet={currentLogo} />
-              <img
-                srcSet={currentLogo}
-                src={currentLogo}
-                alt={t('Header.logoAlt', 'KNPiMI Logo')}
-                width={isMobile ? 425 : 1575}
-                height={425}
-                decoding="async"
-                className={
-                  isMobile ? 'h-24 w-auto' : 'h-15 xl:h-18 2xl:h-24 w-auto'
-                }
-              />
-            </picture>
-          </Link>
-        </div>
+        <HeaderBrandLogos
+          currentPkLogo={currentPkLogo}
+          currentLogo={currentLogo}
+          isMobile={isMobile}
+        />
 
         {isMobile ? (
           <MobileNav
@@ -620,192 +976,16 @@ export default function Header() {
             now={now}
           />
         ) : (
-          <NavigationMenu positionMethod="fixed">
-            <NavigationMenuList>
-              {navRoutes.map((route) => {
-                const { path, title, titleKey } = getRouteInfo(route);
-
-                // 2. Extract and filter children (capped at 1 step deep)
-                const validChildren = getValidChildren(route);
-
-                // Base Case: No valid child routes (Standard Link)
-                if (validChildren.length === 0) {
-                  return (
-                    <NavigationMenuItem key={`${path}`}>
-                      <NavigationMenuLink
-                        className="uppercase"
-                        render={
-                          <Link
-                            to={path}
-                            className={''}
-                            activeProps={{
-                              className: '',
-                            }}
-                          >
-                            <span
-                              className={cn(
-                                navigationMenuTextUnderlineStyle,
-                                locationHighlight(path)
-                              )}
-                            >
-                              {t(titleKey, title) as string}
-                            </span>
-                          </Link>
-                        }
-                      />
-                    </NavigationMenuItem>
-                  );
-                }
-
-                // Dropdown Case: Has children (Capped at 1 step)
-                return (
-                  <NavigationMenuItem key={`${path}`}>
-                    <NavigationMenuTrigger
-                      className={cn(
-                        'uppercase',
-                        normalizedLocation === normalizePath(path) &&
-                          'svg_helper'
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          navigationMenuTextUnderlineStyle,
-                          locationHighlight(path)
-                        )}
-                      >
-                        {t(titleKey, title) as string}
-                      </span>
-                    </NavigationMenuTrigger>
-                    <NavigationMenuContent>
-                      {/* shadcn dropdowns need a container to dictate their width/layout */}
-                      <ul className="z-20">
-                        <li className="mb-1 border-b border-border/50 pb-1">
-                          <NavigationMenuLink
-                            className="w-full justify-start"
-                            render={
-                              <Link to={path}>
-                                <span
-                                  className={cn(
-                                    'font-semibold',
-                                    navigationMenuTextUnderlineStyle,
-                                    locationHighlight(path)
-                                  )}
-                                >
-                                  {t(titleKey, title) as string}
-                                </span>
-                              </Link>
-                            }
-                          />
-                        </li>
-                        {validChildren.map((child: AnyRoute) => {
-                          const childInfo = getRouteInfo(child);
-                          const isChildNew = isSubitemNew(child, now);
-
-                          return (
-                            <li key={`${childInfo.path}`}>
-                              <NavigationMenuLink
-                                className="w-full justify-start gap-2"
-                                render={
-                                  <Link
-                                    to={childInfo.path}
-                                    className={''}
-                                    activeProps={{
-                                      className: '',
-                                    }}
-                                  >
-                                    {isChildNew && (
-                                      <Badge
-                                        variant="secondary"
-                                        className={newSubitemBadgeClass}
-                                      >
-                                        {t('Header.newBadge', 'Nowe')}
-                                      </Badge>
-                                    )}
-                                    <span
-                                      className={cn(
-                                        navigationMenuTextUnderlineStyle,
-                                        locationHighlight(childInfo.path)
-                                      )}
-                                    >
-                                      {
-                                        t(
-                                          childInfo.titleKey,
-                                          childInfo.title
-                                        ) as string
-                                      }
-                                    </span>
-                                  </Link>
-                                }
-                              ></NavigationMenuLink>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </NavigationMenuContent>
-                  </NavigationMenuItem>
-                );
-              })}
-              <NavigationMenuItem>
-                <NavigationMenuLink
-                  className="mr-0 cursor-pointer"
-                  render={
-                    <button
-                      type="button"
-                      className={`uppercase ${isSolidHeader ? 'text-primary' : ''}`}
-                      onClick={() =>
-                        setTheme(actualTheme === 'light' ? 'dark' : 'light')
-                      }
-                      aria-label={quickThemeLabel}
-                    >
-                      {actualTheme === 'dark' ? (
-                        <RiMoonFill aria-hidden="true" />
-                      ) : (
-                        <RiSunFill aria-hidden="true" />
-                      )}
-                    </button>
-                  }
-                ></NavigationMenuLink>
-              </NavigationMenuItem>
-              <NavigationMenuItem>
-                <NavigationMenuTrigger className="ml-2 uppercase">
-                  <span className={navigationMenuTextUnderlineStyle}>
-                    {t('Header.theme', 'THEME')}
-                  </span>
-                </NavigationMenuTrigger>
-                <NavigationMenuContent>
-                  <ul>
-                    {themes.map((possibleTheme) => (
-                      <li key={possibleTheme}>
-                        <NavigationMenuLink
-                          className="w-full justify-start"
-                          render={
-                            <button
-                              type="button"
-                              aria-current={
-                                theme === possibleTheme ? 'true' : undefined
-                              }
-                              className="cursor-pointer"
-                              onClick={() => setTheme(possibleTheme)}
-                            >
-                              <span
-                                className={cn(
-                                  navigationMenuTextUnderlineStyle,
-                                  theme === possibleTheme &&
-                                    'after:bg-(image:--primary-gradient) bg-(image:--primary-text-gradient) bg-clip-text font-semibold text-transparent'
-                                )}
-                              >
-                                {t(`Header.${possibleTheme}`)}
-                              </span>
-                            </button>
-                          }
-                        ></NavigationMenuLink>
-                      </li>
-                    ))}
-                  </ul>
-                </NavigationMenuContent>
-              </NavigationMenuItem>
-            </NavigationMenuList>
-          </NavigationMenu>
+          <DesktopNav
+            navRoutes={navRoutes}
+            normalizedLocation={normalizedLocation}
+            now={now}
+            actualTheme={actualTheme}
+            theme={theme}
+            setTheme={setTheme}
+            isSolidHeader={isSolidHeader}
+            quickThemeLabel={quickThemeLabel}
+          />
         )}
       </nav>
     </header>

@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import {
   RiArrowRightLine,
   RiBluetoothLine,
@@ -46,10 +47,20 @@ const CAMPUS_BUILDINGS = [
   { code: 'K', floors: 3, key: 'k', fallback: 'Instytuty • 3 piętra' },
 ];
 
-function Mapka() {
+function getFloorCountLabel(floors: number, t: TFunction): string {
+  if (floors === 1) {
+    return t('Mapka.atlas.floorSingular', 'plan');
+  }
+  if (floors >= 5) {
+    return t('Mapka.atlas.floorPluralGenitive', 'planów');
+  }
+  return t('Mapka.atlas.floorPlural', 'plany');
+}
+
+function useMapkaData(): ProjectPageData {
   const { t } = useTranslation();
 
-  const data: ProjectPageData = {
+  return {
     projectPath: 'mapka',
     badge: t('Mapka.hero.badge', 'Projekt maPKa'),
     status: t('Mapka.hero.status', 'KMP • Go • 25 planów pięter'),
@@ -252,8 +263,12 @@ function Mapka() {
       'Zajrzyj do repozytorium projektu maPKa na GitHubie — rozwijamy aplikację w Kotlin Multiplatform, backend w Go oraz mapowanie kolejnych sal i beaconów.'
     ),
   };
+}
 
-  const wayfindingRoutePill = (
+function MapkaWayfindingPill() {
+  const { t } = useTranslation();
+
+  return (
     <div className="inline-flex flex-wrap items-center justify-center gap-2 rounded-full border border-border/60 bg-muted/50 px-4 py-1.5 font-mono text-xs text-muted-foreground">
       <RiMapPin2Line
         aria-hidden="true"
@@ -270,77 +285,74 @@ function Mapka() {
       </span>
     </div>
   );
+}
+
+function MapkaCampusAtlasSection() {
+  const { t } = useTranslation();
+
+  return (
+    <section className="container mx-auto max-w-6xl px-4 py-10 md:py-14">
+      <Card className="overflow-hidden border border-border/50 bg-muted/35 p-6 shadow-sm md:p-8">
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
+          <div className="space-y-2">
+            <Badge variant="secondary" className="px-3 py-1 text-xs">
+              <RiBuilding2Line
+                aria-hidden="true"
+                className="mr-1.5 h-3.5 w-3.5"
+              />
+              {t('Mapka.atlas.badge', 'Mapa kampusu Czyżyny')}
+            </Badge>
+            <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+              {t(
+                'Mapka.atlas.title',
+                '8 budynków, 25 odwzorowanych kondygnacji'
+              )}
+            </h2>
+          </div>
+          <p className="max-w-md text-sm text-muted-foreground">
+            {t(
+              'Mapka.atlas.subtitle',
+              'Każdy budynek WM PK ma własne plany pięter spięte wspólnym grafem przejść wewnętrznych i zewnętrznych.'
+            )}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+          {CAMPUS_BUILDINGS.map((b) => (
+            <Card
+              key={b.code}
+              className="border border-border/50 bg-background/80 shadow-xs transition-colors hover:border-blue-500/40"
+            >
+              <CardContent className="space-y-1 p-4 text-center">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 font-mono text-base font-bold text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
+                  {b.code}
+                </span>
+                <p className="pt-1 font-mono text-xs font-semibold text-foreground">
+                  {b.floors} {getFloorCountLabel(b.floors, t)}
+                </p>
+                <p className="text-[11px] leading-snug text-muted-foreground">
+                  {t(`Mapka.atlas.b_${b.key}`, b.fallback)}
+                </p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </Card>
+    </section>
+  );
+}
+
+function Mapka() {
+  const data = useMapkaData();
 
   return (
     <div className="min-h-screen bg-background">
       <ProjectHero
         data={data}
         variant="centered"
-        topSlot={wayfindingRoutePill}
+        topSlot={<MapkaWayfindingPill />}
       />
-
-      {/* Unique Campus Atlas Floor-Plan Grid */}
-      <section className="container mx-auto max-w-6xl px-4 py-10 md:py-14">
-        <Card className="overflow-hidden border border-border/50 bg-muted/35 p-6 shadow-sm md:p-8">
-          <div className="mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
-            <div className="space-y-2">
-              <Badge variant="secondary" className="px-3 py-1 text-xs">
-                <RiBuilding2Line
-                  aria-hidden="true"
-                  className="mr-1.5 h-3.5 w-3.5"
-                />
-                {t('Mapka.atlas.badge', 'Mapa kampusu Czyżyny')}
-              </Badge>
-              <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-                {t(
-                  'Mapka.atlas.title',
-                  '8 budynków, 25 odwzorowanych kondygnacji'
-                )}
-              </h2>
-            </div>
-            <p className="max-w-md text-sm text-muted-foreground">
-              {t(
-                'Mapka.atlas.subtitle',
-                'Każdy budynek WM PK ma własne plany pięter spięte wspólnym grafem przejść wewnętrznych i zewnętrznych.'
-              )}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            {CAMPUS_BUILDINGS.map((b) => (
-              <Card
-                key={b.code}
-                className="border border-border/50 bg-background/80 shadow-xs transition-colors hover:border-blue-500/40"
-              >
-                <CardContent className="space-y-1 p-4 text-center">
-                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-blue-100 font-mono text-base font-bold text-blue-600 dark:bg-blue-900/40 dark:text-blue-400">
-                    {b.code}
-                  </span>
-                  <p className="pt-1 font-mono text-xs font-semibold text-foreground">
-                    {b.floors}{' '}
-                    {t(
-                      b.floors === 1
-                        ? 'Mapka.atlas.floorSingular'
-                        : b.floors >= 5
-                          ? 'Mapka.atlas.floorPluralGenitive'
-                          : 'Mapka.atlas.floorPlural',
-                      b.floors === 1
-                        ? 'plan'
-                        : b.floors >= 5
-                          ? 'planów'
-                          : 'plany'
-                    )}
-                  </p>
-                  <p className="text-[11px] leading-snug text-muted-foreground">
-                    {t(`Mapka.atlas.b_${b.key}`, b.fallback)}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </Card>
-      </section>
-
+      <MapkaCampusAtlasSection />
       <ProjectFeatures data={data} variant="bento" />
       <ProjectArchitecture data={data} variant="vertical" />
       <ProjectTechStack data={data} variant="cards" />
