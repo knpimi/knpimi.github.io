@@ -1,21 +1,28 @@
 import { useEffect, useRef } from 'react';
 import {
+  CURSOR_BOOST_HOLD_MS,
+  createCpuBudgetGovernor,
+  fpsToFrameIntervalMs,
+  resolveSwirlFpsProfile,
+  type BatteryManagerLike,
+  type BatteryState,
+  type CpuPressureState,
+  type NavigatorWithCapabilities,
+  type PressureObserverConstructorLike,
+  type PressureObserverLike,
+  type SwirlFpsProfile,
+  type SwirlFpsTier,
+} from './swirlFps.ts';
+import {
   computeCanvasDimensions,
   createSwirlRenderer,
   DEFAULT_COLOR_FROM,
   DEFAULT_COLOR_TO,
   DEFAULT_RGB_FROM,
   DEFAULT_RGB_TO,
-  FRAME_INTERVAL_MS,
   type RgbBytes,
 } from './swirlRenderer.ts';
 import type { SwirlWorkerMessage } from './swirl.worker.ts';
-
-type NavigatorWithConnection = Navigator & {
-  connection?: {
-    saveData?: boolean;
-  };
-};
 
 let colorParserCtx: CanvasRenderingContext2D | null | undefined;
 
@@ -67,6 +74,7 @@ interface SwirlBackend {
   setPalette: (fromRgb: RgbBytes, toRgb: RgbBytes) => void;
   setPointer: (x: number, y: number) => void;
   clearPointer: () => void;
+  setTargetFps: (fps: SwirlFpsTier) => void;
   setPaused: (paused: boolean, resetPointer?: boolean) => void;
   dispose: () => void;
 }
@@ -77,7 +85,8 @@ function initWorkerBackend(
   height: number,
   fromRgb: RgbBytes,
   toRgb: RgbBytes,
-  initialPaused: boolean
+  initialPaused: boolean,
+  initialTargetFps: SwirlFpsTier
 ): SwirlBackend {
   const offscreen = canvas.transferControlToOffscreen();
   const worker = new Worker(new URL('./swirl.worker.ts', import.meta.url), {
@@ -85,6 +94,9 @@ function initWorkerBackend(
   });
 
   const post = (msg: SwirlWorkerMessage) => worker.postMessage(msg);
+
+  let currentFps: SwirlFpsTier = initialTargetFps;
+  let currentIntervalMs = fpsToFrameIntervalMs(initialTargetFps);
 
   worker.postMessage(
     {
@@ -95,6 +107,7 @@ function initWorkerBackend(
       fromRgb,
       toRgb,
       paused: initialPaused,
+      targetFps: initialTargetFps,
     } satisfies SwirlWorkerMessage,
     [offscreen]
   );
@@ -128,7 +141,7 @@ function initWorkerBackend(
       post({ type: 'palette', fromRgb: nextFrom, toRgb: nextTo }),
     setPointer: (x, y) => {
       const now = performance.now();
-      const remaining = FRAME_INTERVAL_MS - (now - lastPointerSent);
+      const remaining = currentIntervalMs - (now - lastPointerSent);
       if (remaining <= 0) {
         clearPendingPointer();
         lastPointerSent = now;
@@ -143,6 +156,12 @@ function initWorkerBackend(
     clearPointer: () => {
       clearPendingPointer();
       post({ type: 'pointerLeave' });
+    },
+    setTargetFps: (nextFps) => {
+      if (nextFps === currentFps) return;
+      currentFps = nextFps;
+      currentIntervalMs = fpsToFrameIntervalMs(nextFps);
+      post({ type: 'fps', targetFps: nextFps });
     },
     setPaused: (paused, resetPointer) => {
       if (resetPointer) clearPendingPointer();
@@ -161,11 +180,14 @@ function initMainThreadBackend(
   height: number,
   fromRgb: RgbBytes,
   toRgb: RgbBytes,
-  initialPaused: boolean
+  initialPaused: boolean,
+  initialTargetFps: SwirlFpsTier
 ): SwirlBackend | null {
   const renderer = createSwirlRenderer(canvas);
   if (!renderer) return null;
 
+  const governor = createCpuBudgetGovernor();
+  let policyTargetFps: SwirlFpsTier = initialTargetFps;
   let paused = initialPaused;
   let rafId: number | null = null;
   let lastDrawTime: number | null = null;
@@ -185,11 +207,20 @@ function initMainThreadBackend(
       return;
     }
 
-    if (lastDrawTime === null || now - lastDrawTime >= FRAME_INTERVAL_MS) {
+    const activeIntervalMs = fpsToFrameIntervalMs(
+      governor.getEffectiveFps(policyTargetFps)
+    );
+    if (lastDrawTime === null || now - lastDrawTime >= activeIntervalMs) {
       const dt = lastDrawTime === null ? 0 : (now - lastDrawTime) / 1000;
       lastDrawTime = now;
+      const renderStart = performance.now();
       renderer.step(dt);
       renderer.drawFrame();
+      governor.recordFrame(
+        performance.now() - renderStart,
+        policyTargetFps,
+        now
+      );
     }
 
     rafId = requestAnimationFrame(tick);
@@ -209,6 +240,7 @@ function initMainThreadBackend(
   return {
     resize: (nextW, nextH) => {
       renderer.resize(nextW, nextH);
+      governor.onResize();
       if (paused) renderer.drawFrame();
     },
     setPalette: (nextFrom, nextTo) => {
@@ -217,6 +249,9 @@ function initMainThreadBackend(
     },
     setPointer: (x, y) => renderer.setPointer(x, y),
     clearPointer: () => renderer.clearPointer(),
+    setTargetFps: (nextFps) => {
+      policyTargetFps = nextFps;
+    },
     setPaused: (nextPaused, resetPointer) => {
       paused = nextPaused;
       if (paused) {
@@ -226,6 +261,7 @@ function initMainThreadBackend(
           renderer.drawFrame();
         }
       } else {
+        governor.onResume();
         startLoop();
       }
     },
@@ -246,12 +282,33 @@ export default function BackgroundSwirl() {
     const finePointerMql = window.matchMedia(
       '(hover: hover) and (pointer: fine)'
     );
-    const saveData = Boolean(
-      (navigator as NavigatorWithConnection).connection?.saveData
-    );
+    const nav = navigator as NavigatorWithCapabilities;
+    const connection = nav.connection;
+    const isSaveData = () => Boolean(connection?.saveData);
 
     const isPaused = () =>
-      document.hidden || reducedMotionMql.matches || saveData;
+      document.hidden || reducedMotionMql.matches || isSaveData();
+
+    let disposed = false;
+    let batteryState: BatteryState | null = null;
+    let pressureState: CpuPressureState | null = null;
+    let isMainThreadFallback = false;
+    let cursorBoostActive = false;
+    let cursorBoostTimerId: ReturnType<typeof setTimeout> | null = null;
+    const hardwareConcurrency = navigator.hardwareConcurrency;
+    const deviceMemory = nav.deviceMemory;
+
+    const computeProfile = (): SwirlFpsProfile =>
+      resolveSwirlFpsProfile({
+        finePointer: finePointerMql.matches,
+        hardwareConcurrency,
+        deviceMemory,
+        battery: batteryState,
+        cpuPressure: pressureState,
+        isMainThreadFallback,
+      });
+
+    let currentProfile = computeProfile();
 
     let colors = readThemeColors();
     const initialFromRgb = parseCssColorToRgb(colors.from, DEFAULT_RGB_FROM);
@@ -278,7 +335,8 @@ export default function BackgroundSwirl() {
           height,
           initialFromRgb,
           initialToRgb,
-          isPaused()
+          isPaused(),
+          currentProfile.ambientFps
         );
       } catch {
         canvas.remove();
@@ -287,13 +345,16 @@ export default function BackgroundSwirl() {
     }
 
     if (!backend) {
+      isMainThreadFallback = true;
+      currentProfile = computeProfile();
       backend = initMainThreadBackend(
         canvas,
         width,
         height,
         initialFromRgb,
         initialToRgb,
-        isPaused()
+        isPaused(),
+        currentProfile.ambientFps
       );
     }
 
@@ -303,6 +364,41 @@ export default function BackgroundSwirl() {
     }
 
     const activeBackend = backend;
+
+    const clearCursorBoost = () => {
+      cursorBoostActive = false;
+      if (cursorBoostTimerId !== null) {
+        clearTimeout(cursorBoostTimerId);
+        cursorBoostTimerId = null;
+      }
+    };
+
+    const syncFps = () => {
+      currentProfile = computeProfile();
+      if (currentProfile.boostFps <= currentProfile.ambientFps) {
+        clearCursorBoost();
+      }
+      const nextFps = cursorBoostActive
+        ? currentProfile.boostFps
+        : currentProfile.ambientFps;
+      activeBackend.setTargetFps(nextFps);
+    };
+
+    const activateCursorBoost = () => {
+      if (currentProfile.boostFps <= currentProfile.ambientFps) return;
+      if (!cursorBoostActive) {
+        cursorBoostActive = true;
+        activeBackend.setTargetFps(currentProfile.boostFps);
+      }
+      if (cursorBoostTimerId !== null) {
+        clearTimeout(cursorBoostTimerId);
+      }
+      cursorBoostTimerId = setTimeout(() => {
+        cursorBoostTimerId = null;
+        cursorBoostActive = false;
+        activeBackend.setTargetFps(currentProfile.ambientFps);
+      }, CURSOR_BOOST_HOLD_MS);
+    };
 
     const handleResize = () => {
       const next = computeCanvasDimensions(
@@ -316,9 +412,10 @@ export default function BackgroundSwirl() {
     };
 
     const handleMouseMove = (ev: MouseEvent) => {
-      if (reducedMotionMql.matches || saveData || !finePointerMql.matches) {
+      if (isPaused() || !finePointerMql.matches) {
         return;
       }
+      activateCursorBoost();
       const w = window.innerWidth || 1;
       const h = window.innerHeight || 1;
       activeBackend.setPointer(ev.clientX / w, ev.clientY / h);
@@ -329,11 +426,65 @@ export default function BackgroundSwirl() {
     };
 
     const syncPause = (resetPointer = false) => {
-      activeBackend.setPaused(isPaused(), resetPointer);
+      const paused = isPaused();
+      if (paused) {
+        clearCursorBoost();
+        activeBackend.setTargetFps(currentProfile.ambientFps);
+      }
+      activeBackend.setPaused(paused, resetPointer);
     };
 
     const handleVisibilityChange = () => syncPause(false);
     const handleMotionChange = () => syncPause(reducedMotionMql.matches);
+    const handleConnectionChange = () => syncPause(isSaveData());
+    const handlePointerMediaChange = () => {
+      syncFps();
+      if (!finePointerMql.matches) {
+        activeBackend.clearPointer();
+      }
+    };
+
+    let batteryManager: BatteryManagerLike | null = null;
+    const handleBatteryChange = () => {
+      if (!batteryManager) return;
+      batteryState = {
+        charging: batteryManager.charging,
+        level: batteryManager.level,
+      };
+      syncFps();
+    };
+    if (typeof nav.getBattery === 'function') {
+      nav
+        .getBattery()
+        .then((battery) => {
+          if (disposed) return;
+          batteryManager = battery;
+          handleBatteryChange();
+          battery.addEventListener('chargingchange', handleBatteryChange);
+          battery.addEventListener('levelchange', handleBatteryChange);
+        })
+        .catch(() => {});
+    }
+
+    let pressureObserver: PressureObserverLike | null = null;
+    const PressureObserverCtor = (
+      globalThis as { PressureObserver?: PressureObserverConstructorLike }
+    ).PressureObserver;
+    if (typeof PressureObserverCtor === 'function') {
+      try {
+        pressureObserver = new PressureObserverCtor((records) => {
+          const latest = records[records.length - 1];
+          if (!latest || latest.state === pressureState) return;
+          pressureState = latest.state;
+          syncFps();
+        });
+        pressureObserver
+          .observe('cpu', { sampleInterval: 1000 })
+          .catch(() => {});
+      } catch {
+        pressureObserver = null;
+      }
+    }
 
     const themeObserver = new MutationObserver(() => {
       const next = readThemeColors();
@@ -355,14 +506,32 @@ export default function BackgroundSwirl() {
     document.addEventListener('mouseleave', handleMouseLeave);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     reducedMotionMql.addEventListener('change', handleMotionChange);
+    finePointerMql.addEventListener('change', handlePointerMediaChange);
+    connection?.addEventListener?.('change', handleConnectionChange);
 
     return () => {
+      disposed = true;
+      clearCursorBoost();
       themeObserver.disconnect();
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseleave', handleMouseLeave);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       reducedMotionMql.removeEventListener('change', handleMotionChange);
+      finePointerMql.removeEventListener('change', handlePointerMediaChange);
+      connection?.removeEventListener?.('change', handleConnectionChange);
+      if (batteryManager) {
+        batteryManager.removeEventListener(
+          'chargingchange',
+          handleBatteryChange
+        );
+        batteryManager.removeEventListener('levelchange', handleBatteryChange);
+      }
+      try {
+        pressureObserver?.disconnect();
+      } catch {
+        // Ignore disconnect errors from partial implementations
+      }
       activeBackend.dispose();
       canvas.remove();
     };

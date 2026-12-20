@@ -3,7 +3,6 @@ export type RgbBytes = [number, number, number];
 export const PIXEL_SIZE = 4;
 export const MAX_CANVAS_DIM = 640;
 export const MIN_CANVAS_DIM = 96;
-export const FRAME_INTERVAL_MS = 62; // ~15 FPS; locks cleanly to 60/120 Hz vSync
 
 export const DEFAULT_COLOR_FROM = '#9f64a6';
 export const DEFAULT_COLOR_TO = '#2e64ae';
