@@ -578,6 +578,8 @@
     },
     "anatomy": {
       "badge": "",
+      "sectionEmblemsSubtitle": "",
+      "sectionEmblemsTitle": "",
       "title": ""
     },
     "badge": "",
@@ -605,7 +607,9 @@
     "formatLabel": "",
     "formatSelectorLabel": "",
     "gallery": {
+      "brandLabel": "",
       "configure": "",
+      "languageLabel": "",
       "selected": ""
     },
     "globalFormatSelectorLabel": "",
@@ -628,7 +632,10 @@
       "allFormats": "",
       "allOption": "",
       "allTypes": "",
+      "brandLabel": "",
       "bundlePreview": "",
+      "colorBrandAll": "",
+      "colorBrandSection": "",
       "colorDark": "",
       "colorDarkDesc": "",
       "colorGradient": "",
@@ -642,13 +649,15 @@
       "formatGroupLabel": "",
       "formatLabel": "",
       "formatPrefix": "",
+      "languageLabel": "",
       "layoutHorizontal": "",
       "layoutSygnet": "",
       "layoutSymmetric": "",
       "packingZip": "",
       "typeGroupLabel": "",
       "typeLabel": "",
-      "typePrefix": ""
+      "typePrefix": "",
+      "universalLang": ""
     },
     "subtitle": "",
     "titlePrefix": "",

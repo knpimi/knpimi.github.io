@@ -621,12 +621,14 @@
     },
     "anatomy": {
       "badge": "Anatomia Znaku",
+      "sectionEmblemsSubtitle": "Każda sekcja koła wykorzystuje własny kolor przewodni oraz dedykowany emblemat w miejscu ekranu monitora.",
+      "sectionEmblemsTitle": "Emblematy Sekcji",
       "title": "Symbolika & Konstrukcja"
     },
     "badge": "Księga Znaku & Identyfikacja Wizualna",
     "colorsSection": {
       "badge": "Kolorystyka Marki",
-      "paragraph": "Barwy identyfikacji wizualnej oparte są o charakterystyczny gradient przechodzący z inżynieryjnego błękitu w kreatywny fiolet.",
+      "paragraph": "Barwy identyfikacji wizualnej oparte są o charakterystyczny gradient koła (błękit i fiolet) oraz dedykowane kolory sekcji: WebDev (#2E64AE), Data&AI (#9F64A6) i CyberSec (#2E8555).",
       "title": "Oficjalna Paleta Barw"
     },
     "copiedAnnouncement": "Skopiowano do schowka",
@@ -648,7 +650,9 @@
     "formatLabel": "Format:",
     "formatSelectorLabel": "Wybierz format pliku",
     "gallery": {
+      "brandLabel": "Wybierz markę lub sekcję w galerii",
       "configure": "Konfiguruj",
+      "languageLabel": "Wybierz język w galerii",
       "selected": "Wybrany"
     },
     "globalFormatSelectorLabel": "Wybierz domyślny format dla wszystkich plików logo",
@@ -657,7 +661,7 @@
     "heroRules": "Zasady stosowania",
     "logosSection": {
       "badge": "Galeria Wariantów",
-      "paragraph": "Przegląd wszystkich 9 oficjalnych wariantów znaku KNPiMI. Kliknij wybrany element, aby otworzyć go w konfiguratorze, sprawdzić tło i pobrać w formacie SVG, PNG lub WebP.",
+      "paragraph": "Przegląd wszystkich 9 wariantów znaku dla koła KNPiMI oraz sekcji WebDev, Data&AI i CyberSec (PL i EN). Kliknij wybrany element, aby otworzyć go w konfiguratorze, sprawdzić tło i pobrać w formacie SVG, PNG lub WebP.",
       "title": "Oficjalne Warianty Logotypu"
     },
     "openInTab": "Otwórz w nowej karcie",
@@ -671,7 +675,10 @@
       "allFormats": "Wszystkie układy",
       "allOption": "Wszystkie",
       "allTypes": "Wszystkie (SVG, WebP, PNG)",
+      "brandLabel": "Wybierz markę lub sekcję",
       "bundlePreview": "Podgląd wariantów w paczce ({{count}})",
+      "colorBrandAll": "Kolor / Gradient",
+      "colorBrandSection": "Kolor",
       "colorDark": "Ciemny",
       "colorDarkDesc": "Ciemny (Grafit)",
       "colorGradient": "Gradient",
@@ -685,15 +692,17 @@
       "formatGroupLabel": "Format logotypu",
       "formatLabel": "Wybierz format logotypu",
       "formatPrefix": "Format:",
+      "languageLabel": "Wybierz język logotypu",
       "layoutHorizontal": "Horyzontalny",
       "layoutSygnet": "Sygnet",
       "layoutSymmetric": "Symetryczny",
       "packingZip": "Pakowanie...",
       "typeGroupLabel": "Typ pliku",
       "typeLabel": "Wybierz typ pliku",
-      "typePrefix": "Typ:"
+      "typePrefix": "Typ:",
+      "universalLang": "PL / EN"
     },
-    "subtitle": "Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki działającego przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki logo w formatach SVG, PNG i WebP.",
+    "subtitle": "Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki oraz jego sekcji (WebDev, Data&AI, CyberSec) przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki logo (PL i EN) w formatach SVG, PNG i WebP.",
     "titlePrefix": "Identyfikacja Wizualna",
     "typography": {
       "badge": "Typografia",

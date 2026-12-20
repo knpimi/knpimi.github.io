@@ -18,6 +18,33 @@ import {
 } from '@/components/ui/select.tsx';
 import { createZipBlob } from '@/lib/zip.ts';
 import {
+  LOGO_BRANDS,
+  SECTION_BRANDS,
+  buildZipEntriesPlan,
+  filterLogoAssets,
+  getAssetFilename,
+  getAssetPath,
+  getBrandDefinition,
+  getFormatOption,
+  getGalleryAssets,
+  getHorizontalRatioHint,
+  getLogoImageSizing,
+  getZipFilename,
+} from '@/lib/identityLogos.ts';
+import type {
+  LogoAsset,
+  LogoBrand,
+  LogoColor,
+  LogoFormat,
+  LogoLanguage,
+  LogoLayout,
+  ShowcaseBrand,
+  ShowcaseColor,
+  ShowcaseLanguage,
+  ShowcaseLayout,
+  ShowcaseType,
+} from '@/lib/identityLogos.ts';
+import {
   RiPaletteLine,
   RiDownloadLine,
   RiFileCopyLine,
@@ -51,233 +78,6 @@ const PK_IDENTITY_URL = 'https://pk.edu.pl/system-identyfikacji-wizualnej/';
 const PK_WM_IDENTITY_URL =
   'https://pk.edu.pl/system-identyfikacji-wizualnej/#accordion-item-7';
 
-type LogoFormat = 'svg' | 'png' | 'webp';
-type LogoLayout = 'horizontal' | 'symmetric' | 'sygnet';
-type LogoColor = 'gradient' | 'light' | 'dark';
-
-type ShowcaseType = LogoFormat | 'all';
-type ShowcaseLayout = LogoLayout | 'all';
-type ShowcaseColor = LogoColor | 'all';
-
-interface LogoFormatOption {
-  id: LogoFormat;
-  label: string;
-  mime: string;
-  badgeText: string;
-}
-
-const LOGO_FORMAT_OPTIONS: LogoFormatOption[] = [
-  {
-    id: 'svg',
-    label: 'SVG',
-    mime: 'image/svg+xml',
-    badgeText: 'SVG (Wektor)',
-  },
-  {
-    id: 'png',
-    label: 'PNG',
-    mime: 'image/png',
-    badgeText: 'PNG (Raster)',
-  },
-  {
-    id: 'webp',
-    label: 'WebP',
-    mime: 'image/webp',
-    badgeText: 'WebP (Web)',
-  },
-];
-
-interface LogoAsset {
-  id: string;
-  name: string;
-  category: string;
-  description: string;
-  baseName: string;
-  layout: LogoLayout;
-  color: LogoColor;
-  previewBg: 'light' | 'dark';
-  aspectRatio: string;
-  rasterDimensions: string;
-}
-
-const logoAssets: LogoAsset[] = [
-  {
-    id: 'mark-gradient',
-    name: 'Sygnet Podstawowy (Gradient)',
-    category: 'Znak główny',
-    description:
-      'Główny znak koła z oficjalnym gradientem marki. Rekomendowany na jasne tła, do awatarów, ikon aplikacji oraz materiałów cyfrowych.',
-    baseName: 'Logo_KNPIMI',
-    layout: 'sygnet',
-    color: 'gradient',
-    previewBg: 'light',
-    aspectRatio: '1:1 (Kwadrat)',
-    rasterDimensions: '2048×2048 px',
-  },
-  {
-    id: 'mark-black',
-    name: 'Sygnet Monochromatyczny (Ciemny)',
-    category: 'Wersja monochromatyczna',
-    description:
-      'Monochromatyczny wariant sygnetu w kolorze grafitowym (#1D1D1B). Dedykowany na jasne tła, do druku jednobarwnego, pieczątek oraz graweru.',
-    baseName: 'Logo_KNPIMI_black',
-    layout: 'sygnet',
-    color: 'dark',
-    previewBg: 'light',
-    aspectRatio: '1:1 (Kwadrat)',
-    rasterDimensions: '2048×2048 px',
-  },
-  {
-    id: 'mark-white',
-    name: 'Sygnet Monochromatyczny (Biały)',
-    category: 'Wersja inwersyjna',
-    description:
-      'Monochromatyczny wariant sygnetu. Dedykowany na ciemne jednolite tła, fotografie oraz materiały o nasyconych barwach.',
-    baseName: 'Logo_KNPIMI_white',
-    layout: 'sygnet',
-    color: 'light',
-    previewBg: 'dark',
-    aspectRatio: '1:1 (Kwadrat)',
-    rasterDimensions: '2048×2048 px',
-  },
-  {
-    id: 'full-dark',
-    name: 'Logotyp Pełny (Gradient)',
-    category: 'Logotyp horyzontalny',
-    description:
-      'Kompletny znak z sygnetem i typografią w oficjalnym gradiencie marki. Podstawowa forma reprezentacyjna na jasne tła i dokumenty.',
-    baseName: 'Logo_KNPIMI_with_text',
-    layout: 'horizontal',
-    color: 'gradient',
-    previewBg: 'light',
-    aspectRatio: '3.7:1 (Horyzontalny)',
-    rasterDimensions: '2400×649 px',
-  },
-  {
-    id: 'full-black',
-    name: 'Logotyp Pełny (Monochromatyczny)',
-    category: 'Logotyp horyzontalny (Mono)',
-    description:
-      'Jednobarwny logotyp horyzontalny w kolorze grafitowym (#1D1D1B). Przeznaczony do druku czarno-białego, dokumentów formalnych i jasnych materiałów bez gradientu.',
-    baseName: 'Logo_KNPIMI_black_with_text',
-    layout: 'horizontal',
-    color: 'dark',
-    previewBg: 'light',
-    aspectRatio: '3.7:1 (Horyzontalny)',
-    rasterDimensions: '2400×649 px',
-  },
-  {
-    id: 'full-white',
-    name: 'Logotyp Pełny (Wersja biała)',
-    category: 'Logotyp horyzontalny (Inwersja)',
-    description:
-      'Kompletny znak z sygnetem i białą typografią (#FFFFFF). Dedykowany do stron w trybie nocnym, ciemnych slajdów i banerów.',
-    baseName: 'Logo_KNPIMI_white_with_text',
-    layout: 'horizontal',
-    color: 'light',
-    previewBg: 'dark',
-    aspectRatio: '3.7:1 (Horyzontalny)',
-    rasterDimensions: '2400×649 px',
-  },
-  {
-    id: 'vertical-dark',
-    name: 'Logotyp Wertykalny (Gradient)',
-    category: 'Logotyp wertykalny',
-    description:
-      'Pionowy, symetryczny układ znaku z sygnetem nad typografią w oficjalnym gradiencie marki. Idealny na plakaty, roll-upy, okładki oraz materiały o węższym formacie na jasnych tłach.',
-    baseName: 'Logo_KNPIMI_with_text_vertical',
-    layout: 'symmetric',
-    color: 'gradient',
-    previewBg: 'light',
-    aspectRatio: '1.4:1 (Wertykalny)',
-    rasterDimensions: '1850×1300 px',
-  },
-  {
-    id: 'vertical-black',
-    name: 'Logotyp Wertykalny (Monochromatyczny)',
-    category: 'Logotyp wertykalny (Mono)',
-    description:
-      'Jednobarwny pionowy układ znaku w kolorze grafitowym (#1D1D1B). Przeznaczony do druku monochromatycznego, certyfikatów oraz jasnych materiałów bez gradientu.',
-    baseName: 'Logo_KNPIMI_black_with_text_vertical',
-    layout: 'symmetric',
-    color: 'dark',
-    previewBg: 'light',
-    aspectRatio: '1.4:1 (Wertykalny)',
-    rasterDimensions: '1850×1300 px',
-  },
-  {
-    id: 'vertical-white',
-    name: 'Logotyp Wertykalny (Wersja biała)',
-    category: 'Logotyp wertykalny (Inwersja)',
-    description:
-      'Pionowy układ znaku z sygnetem i białą typografią (#FFFFFF). Dedykowany do ciemnych plakatów, grafik w mediach społecznościowych oraz prezentacji.',
-    baseName: 'Logo_KNPIMI_white_with_text_vertical',
-    layout: 'symmetric',
-    color: 'light',
-    previewBg: 'dark',
-    aspectRatio: '1.4:1 (Wertykalny)',
-    rasterDimensions: '1850×1300 px',
-  },
-];
-
-function getAssetPath(asset: LogoAsset, format: LogoFormat): string {
-  return `/${format}/KNPIMI/${asset.baseName}.${format}`;
-}
-
-function getAssetFilename(asset: LogoAsset, format: LogoFormat): string {
-  return `${asset.baseName}.${format}`;
-}
-
-function getLogoImageSizing(
-  layout: LogoLayout,
-  context: 'showcase-single' | 'showcase-strip' | 'masonry'
-): string {
-  if (layout === 'horizontal') {
-    if (context === 'showcase-single') {
-      return 'w-full max-w-[520px] aspect-[1575/425] h-auto';
-    }
-    if (context === 'showcase-strip') {
-      return 'w-[300px] sm:w-[420px] aspect-[1575/425] h-auto';
-    }
-    return 'w-full max-w-[300px] aspect-[1575/425] h-auto';
-  }
-
-  if (layout === 'symmetric') {
-    if (context === 'showcase-single') {
-      return 'h-36 sm:h-44 w-auto max-w-full aspect-[925/650]';
-    }
-    if (context === 'showcase-strip') {
-      return 'h-32 sm:h-40 w-auto aspect-[925/650]';
-    }
-    return 'h-32 w-auto max-w-full aspect-[925/650]';
-  }
-
-  // sygnet (1:1)
-  if (context === 'showcase-single') {
-    return 'h-36 sm:h-44 w-auto max-w-full aspect-square';
-  }
-  if (context === 'showcase-strip') {
-    return 'h-32 sm:h-40 w-auto aspect-square';
-  }
-  return 'h-36 w-auto max-w-full aspect-square';
-}
-
-function getLogoIntrinsicSize(layout: LogoLayout): {
-  width: number;
-  height: number;
-} {
-  if (layout === 'horizontal') return { width: 1575, height: 425 };
-  if (layout === 'symmetric') return { width: 925, height: 650 };
-  return { width: 425, height: 425 };
-}
-
-function getFormatOption(format: LogoFormat): LogoFormatOption {
-  return (
-    LOGO_FORMAT_OPTIONS.find((option) => option.id === format) ??
-    LOGO_FORMAT_OPTIONS[0]
-  );
-}
-
 interface ColorDef {
   name: string;
   role: string;
@@ -289,37 +89,51 @@ interface ColorDef {
   textColor: string;
 }
 
-const brandColors: ColorDef[] = [
+const primaryBrandColors: ColorDef[] = [
   {
     name: 'KNPiMI Blue',
-    role: 'Główny kolor marki (Primary)',
+    role: 'Główny kolor marki & Sekcja WebDev',
     hex: '#2E64AE',
     rgb: 'rgb(46, 100, 174)',
     cmyk: 'C80 M50 Y0 K0',
     description:
-      'Podstawowy błękit marki, symbolizujący inżynierię, technologię i tradycję akademicką Politechniki Krakowskiej.',
+      'Podstawowy błękit marki oraz kolor przewodni sekcji WebDev, symbolizujący inżynierię, technologię i tradycję akademicką Politechniki Krakowskiej.',
     badgeBg: 'bg-[#2E64AE]',
     textColor: 'text-white',
   },
   {
     name: 'KNPiMI Violet',
-    role: 'Akcent gradientu (Accent)',
+    role: 'Akcent gradientu & Sekcja Data&AI',
     hex: '#9F64A6',
     rgb: 'rgb(159, 100, 166)',
     cmyk: 'C35 M65 Y0 K0',
     description:
-      'Kreatywny fiolet zamykający gradient znaku. Reprezentuje innowacyjność, otwartość i pasję członków koła.',
+      'Kreatywny fiolet zamykający gradient znaku oraz kolor przewodni sekcji Data&AI. Reprezentuje innowacyjność, analizę danych i pasję członków koła.',
     badgeBg: 'bg-[#9F64A6]',
     textColor: 'text-white',
   },
   {
+    name: 'CyberSec Green',
+    role: 'Kolor Sekcji CyberSec',
+    hex: '#2E8555',
+    rgb: 'rgb(46, 133, 85)',
+    cmyk: 'C65 M0 Y36 K48',
+    description:
+      'Dedykowana zieleń sekcji CyberSec, nawiązująca do terminali bezpieczeństwa, audytów systemowych i ochrony infrastruktury.',
+    badgeBg: 'bg-[#2E8555]',
+    textColor: 'text-white',
+  },
+];
+
+const neutralBrandColors: ColorDef[] = [
+  {
     name: 'Dark Graphite',
-    role: 'Typografia logotypu',
+    role: 'Typografia & Wersja mono',
     hex: '#1D1D1B',
     rgb: 'rgb(29, 29, 27)',
     cmyk: 'C0 M0 Y0 K90',
     description:
-      'Kolor typografii logotypu "Koło Naukowe Programistów i Miłośników Informatyki" na jasnych tłach.',
+      'Kolor typografii logotypów oraz jednobarwnych wariantów znaków na jasnych tłach.',
     badgeBg: 'bg-[#1D1D1B]',
     textColor: 'text-white',
   },
@@ -384,7 +198,7 @@ function IdentityHeroSection() {
         <p className="max-w-3xl text-lg text-muted-foreground leading-relaxed text-pretty">
           {t(
             'Identity2026.subtitle',
-            'Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki działającego przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki logo w formatach SVG, PNG i WebP.'
+            'Oficjalny przewodnik po identyfikacji wizualnej Koła Naukowego Programistów i Miłośników Informatyki oraz jego sekcji (WebDev, Data&AI, CyberSec) przy Wydziale Mechanicznym Politechniki Krakowskiej. Poznaj zasady kompozycji, oficjalne kolory i pobierz aktualne pliki logo (PL i EN) w formatach SVG, PNG i WebP.'
           )}
         </p>
 
@@ -429,12 +243,45 @@ function IdentityHeroSection() {
   );
 }
 
-function ColorSwatchDot({ color }: { color: ShowcaseColor }) {
-  if (color === 'gradient') {
+function BrandSwatchDot({ brand }: { brand: ShowcaseBrand }) {
+  if (brand === 'all') {
     return (
       <span
         aria-hidden="true"
-        className="inline-block size-3 shrink-0 rounded-full bg-(image:--primary-gradient) ring-1 ring-black/15 dark:ring-white/25"
+        className="inline-block size-2.5 shrink-0 rounded-full bg-[conic-gradient(#2E64AE_0deg_120deg,#9F64A6_120deg_240deg,#2E8555_240deg_360deg)] ring-1 ring-black/20 dark:ring-white/30"
+      />
+    );
+  }
+  const def = getBrandDefinition(brand);
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block size-2.5 shrink-0 rounded-full ${def.swatchClassName} ring-1 ring-black/15 dark:ring-white/25`}
+    />
+  );
+}
+
+function ColorSwatchDot({
+  color,
+  brand = 'knpimi',
+}: {
+  color: ShowcaseColor;
+  brand?: ShowcaseBrand;
+}) {
+  if (color === 'brand') {
+    if (brand === 'all') {
+      return (
+        <span
+          aria-hidden="true"
+          className="inline-block size-3 shrink-0 rounded-full bg-[conic-gradient(#2E64AE_0deg_120deg,#9F64A6_120deg_240deg,#2E8555_240deg_360deg)] ring-1 ring-black/20 dark:ring-white/30"
+        />
+      );
+    }
+    const def = getBrandDefinition(brand);
+    return (
+      <span
+        aria-hidden="true"
+        className={`inline-block size-3 shrink-0 rounded-full ${def.swatchClassName} ring-1 ring-black/15 dark:ring-white/25`}
       />
     );
   }
@@ -457,16 +304,20 @@ function ColorSwatchDot({ color }: { color: ShowcaseColor }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-block size-3 shrink-0 rounded-full bg-[conic-gradient(#2E64AE_0deg_120deg,#9F64A6_120deg_210deg,#ffffff_210deg_285deg,#1D1D1B_285deg_360deg)] ring-1 ring-black/20 dark:ring-white/30"
+      className="inline-block size-3 shrink-0 rounded-full bg-[conic-gradient(#2E64AE_0deg_90deg,#9F64A6_90deg_180deg,#2E8555_180deg_250deg,#ffffff_250deg_305deg,#1D1D1B_305deg_360deg)] ring-1 ring-black/20 dark:ring-white/30"
     />
   );
 }
 
 interface LogoShowcaseProps {
   sectionRef: React.RefObject<HTMLElement | null>;
+  selectedBrand: ShowcaseBrand;
+  selectedLanguage: ShowcaseLanguage;
   selectedType: ShowcaseType;
   selectedLayout: ShowcaseLayout;
   selectedColor: ShowcaseColor;
+  onChangeBrand: (value: ShowcaseBrand) => void;
+  onChangeLanguage: (value: ShowcaseLanguage) => void;
   onChangeType: (value: ShowcaseType) => void;
   onChangeLayout: (value: ShowcaseLayout) => void;
   onChangeColor: (value: ShowcaseColor) => void;
@@ -477,9 +328,13 @@ interface LogoShowcaseProps {
 
 function LogoShowcaseSection({
   sectionRef,
+  selectedBrand,
+  selectedLanguage,
   selectedType,
   selectedLayout,
   selectedColor,
+  onChangeBrand,
+  onChangeLanguage,
   onChangeType,
   onChangeLayout,
   onChangeColor,
@@ -505,28 +360,32 @@ function LogoShowcaseSection({
     all: t('Identity2026.showcase.allOption', 'Wszystkie'),
   };
 
+  const brandColorShortLabel =
+    selectedBrand === 'knpimi'
+      ? t('Identity2026.showcase.colorGradient', 'Gradient')
+      : selectedBrand === 'all'
+        ? t('Identity2026.showcase.colorBrandAll', 'Kolor / Gradient')
+        : t('Identity2026.showcase.colorBrandSection', 'Kolor');
+
   const colorItems: Record<ShowcaseColor, string> = {
-    gradient: t('Identity2026.showcase.colorGradient', 'Gradient'),
+    brand: brandColorShortLabel,
     light: t('Identity2026.showcase.colorLight', 'Jasny'),
     dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
     all: t('Identity2026.showcase.allOption', 'Wszystkie'),
   };
 
-  const matchedAssets = logoAssets.filter(
-    (asset) =>
-      (selectedLayout === 'all' || asset.layout === selectedLayout) &&
-      (selectedColor === 'all' || asset.color === selectedColor)
-  );
+  const matchedAssets = filterLogoAssets({
+    brand: selectedBrand,
+    layout: selectedLayout,
+    color: selectedColor,
+    language: selectedLanguage,
+  });
 
   const matchedTypes: LogoFormat[] =
     selectedType === 'all' ? ['svg', 'webp', 'png'] : [selectedType];
 
-  const isZipBundle =
-    selectedType === 'all' ||
-    selectedLayout === 'all' ||
-    selectedColor === 'all';
-
   const totalFiles = matchedAssets.length * matchedTypes.length;
+  const isZipBundle = totalFiles > 1;
   const singleAsset = matchedAssets[0];
   const singleType = matchedTypes[0];
   const singleCopyKey = `${singleAsset.id}-${singleType}`;
@@ -534,26 +393,19 @@ function LogoShowcaseSection({
     copiedState?.key === singleCopyKey ? copiedState.mode : null;
   const canCopySingleFile = supportsClipboardForFormat(singleType);
 
-  const zipNameParts = ['KNPiMI_logo'];
-  if (selectedLayout !== 'all') zipNameParts.push(selectedLayout);
-  if (selectedColor !== 'all') zipNameParts.push(selectedColor);
-  if (selectedType !== 'all') zipNameParts.push(selectedType);
-  if (zipNameParts.length === 1) zipNameParts.push('all');
-  const zipFilename = `${zipNameParts.join('_')}.zip`;
+  const zipFilename = getZipFilename({
+    brand: selectedBrand,
+    layout: selectedLayout,
+    color: selectedColor,
+    language: selectedLanguage,
+    type: selectedType,
+  });
 
   const handleDownloadZip = async () => {
     if (isPackingZip) return;
     setIsPackingZip(true);
     try {
-      const filesToFetch = matchedAssets.flatMap((asset) =>
-        matchedTypes.map((type) => ({
-          url: getAssetPath(asset, type),
-          entryName:
-            matchedTypes.length > 1
-              ? `${type}/${getAssetFilename(asset, type)}`
-              : getAssetFilename(asset, type),
-        }))
-      );
+      const filesToFetch = buildZipEntriesPlan(matchedAssets, matchedTypes);
 
       const entries = await Promise.all(
         filesToFetch.map(async ({ url, entryName }) => {
@@ -603,8 +455,40 @@ function LogoShowcaseSection({
       ? 'bg-[#6b7a8f] border border-slate-500/40 bg-[linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%),linear-gradient(45deg,rgba(255,255,255,0.08)_25%,transparent_25%,transparent_75%,rgba(255,255,255,0.08)_75%)] bg-[length:20px_20px] bg-[position:0_0,10px_10px]'
       : 'bg-white border border-neutral-200 dark:border-neutral-800';
 
+  const ambientGlowClass =
+    selectedBrand === 'all'
+      ? 'bg-(image:--primary-gradient)'
+      : getBrandDefinition(selectedBrand).glowClassName;
+
+  const horizontalRatioHint = getHorizontalRatioHint(
+    selectedBrand,
+    selectedLanguage
+  );
+
+  const brandDropdownOptionLabel =
+    selectedBrand === 'knpimi' || selectedBrand === 'all'
+      ? brandColorShortLabel
+      : `${getBrandDefinition(selectedBrand).colorNamePl} (${getBrandDefinition(selectedBrand).label})`;
+
   const triggerClassName =
     'border-y-0 border-r-0 border-l! border-foreground/15 bg-foreground/10 px-2.5 text-xs font-medium text-foreground hover:bg-foreground/15 sm:px-3 sm:text-sm dark:border-primary-foreground/20 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary/90';
+
+  const brandOptions: { id: ShowcaseBrand; label: string }[] = [
+    ...LOGO_BRANDS.map((brand) => ({ id: brand.id, label: brand.label })),
+    {
+      id: 'all',
+      label: t('Identity2026.showcase.allOption', 'Wszystkie'),
+    },
+  ];
+
+  const languageOptions: { id: ShowcaseLanguage; label: string }[] = [
+    { id: 'pl', label: 'PL' },
+    { id: 'en', label: 'EN' },
+    {
+      id: 'all',
+      label: t('Identity2026.showcase.allOption', 'Wszystkie'),
+    },
+  ];
 
   return (
     <section
@@ -615,10 +499,69 @@ function LogoShowcaseSection({
       <Card className="relative overflow-hidden border border-border/60 bg-muted/40 shadow-sm rounded-3xl p-5 sm:p-8 md:p-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-56 w-[36rem] -translate-x-1/2 rounded-full bg-(image:--primary-gradient) opacity-[0.09] blur-3xl"
+          className={`pointer-events-none absolute -top-24 left-1/2 h-56 w-[36rem] -translate-x-1/2 rounded-full opacity-[0.09] blur-3xl transition-colors duration-300 ${ambientGlowClass}`}
         />
 
         <div className="relative flex flex-col items-center gap-6">
+          <div className="flex w-full max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div
+              role="group"
+              aria-label={t(
+                'Identity2026.showcase.brandLabel',
+                'Wybierz markę lub sekcję'
+              )}
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {brandOptions.map((option) => {
+                const isActive = selectedBrand === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onChangeBrand(option.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? 'bg-foreground text-background shadow-xs'
+                        : 'border border-border/60 bg-background/70 text-foreground/80 hover:bg-background hover:text-foreground'
+                    }`}
+                  >
+                    <BrandSwatchDot brand={option.id} />
+                    <span>{option.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label={t(
+                'Identity2026.showcase.languageLabel',
+                'Wybierz język logotypu'
+              )}
+              className="inline-flex w-fit items-center rounded-full border border-border/60 bg-background/70 p-0.5"
+            >
+              {languageOptions.map((option) => {
+                const isActive = selectedLanguage === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onChangeLanguage(option.id)}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? 'bg-foreground text-background shadow-xs'
+                        : 'text-foreground/75 hover:text-foreground'
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="w-full max-w-3xl">
             <div
               className={`relative flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
@@ -672,16 +615,36 @@ function LogoShowcaseSection({
                   <img
                     src={getAssetPath(singleAsset, 'svg')}
                     alt={singleAsset.name}
-                    width={getLogoIntrinsicSize(singleAsset.layout).width}
-                    height={getLogoIntrinsicSize(singleAsset.layout).height}
-                    className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset.layout, 'showcase-single')}`}
+                    width={singleAsset.intrinsicWidth}
+                    height={singleAsset.intrinsicHeight}
+                    className={`relative z-10 object-contain drop-shadow-xs transition-transform duration-300 ${getLogoImageSizing(singleAsset, 'showcase-single')}`}
                   />
                 </div>
               ) : (
                 <ScrollArea className="relative z-10 w-full rounded-xl">
                   <div className="mx-auto flex w-max items-center gap-6 px-2 pt-2 pb-5">
                     {matchedAssets.map((asset) => {
-                      const intrinsic = getLogoIntrinsicSize(asset.layout);
+                      const tileColorLabel =
+                        asset.color === 'brand'
+                          ? asset.brand === 'knpimi'
+                            ? t(
+                                'Identity2026.showcase.colorGradient',
+                                'Gradient'
+                              )
+                            : t(
+                                'Identity2026.showcase.colorBrandSection',
+                                'Kolor'
+                              )
+                          : colorItems[asset.color];
+                      const brandPrefix =
+                        selectedBrand === 'all'
+                          ? `${getBrandDefinition(asset.brand).label} • `
+                          : '';
+                      const langSuffix =
+                        selectedLanguage === 'all' && asset.lang !== 'universal'
+                          ? ` • ${asset.lang.toUpperCase()}`
+                          : '';
+
                       return (
                         <button
                           key={asset.id}
@@ -697,9 +660,9 @@ function LogoShowcaseSection({
                           <img
                             src={getAssetPath(asset, 'svg')}
                             alt={asset.name}
-                            width={intrinsic.width}
-                            height={intrinsic.height}
-                            className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset.layout, 'showcase-strip')}`}
+                            width={asset.intrinsicWidth}
+                            height={asset.intrinsicHeight}
+                            className={`object-contain drop-shadow-xs transition-transform duration-200 group-hover/tile:scale-[1.03] ${getLogoImageSizing(asset, 'showcase-strip')}`}
                           />
                           <span
                             className={`text-xs font-mono transition-colors ${
@@ -708,8 +671,9 @@ function LogoShowcaseSection({
                                 : 'text-neutral-600 group-hover/tile:text-neutral-950'
                             }`}
                           >
-                            {layoutItems[asset.layout]} •{' '}
-                            {colorItems[asset.color]}
+                            {brandPrefix}
+                            {layoutItems[asset.layout]} • {tileColorLabel}
+                            {langSuffix}
                           </span>
                         </button>
                       );
@@ -874,7 +838,7 @@ function LogoShowcaseSection({
                     <SelectItem value="horizontal" className="text-xs">
                       <span>{layoutItems.horizontal}</span>
                       <span className="ml-auto font-mono text-[11px] opacity-65">
-                        3.7:1
+                        {horizontalRatioHint}
                       </span>
                     </SelectItem>
                     <SelectItem value="symmetric" className="text-xs">
@@ -904,7 +868,7 @@ function LogoShowcaseSection({
                 value={selectedColor}
                 onValueChange={(value) => {
                   if (
-                    value === 'gradient' ||
+                    value === 'brand' ||
                     value === 'light' ||
                     value === 'dark' ||
                     value === 'all'
@@ -920,7 +884,7 @@ function LogoShowcaseSection({
                   )}
                   className={triggerClassName}
                 >
-                  <ColorSwatchDot color={selectedColor} />
+                  <ColorSwatchDot color={selectedColor} brand={selectedBrand} />
                   <span className="hidden opacity-70 sm:inline">
                     {t('Identity2026.showcase.colorPrefix', 'Kolor:')}
                   </span>
@@ -934,9 +898,9 @@ function LogoShowcaseSection({
                         'Kolorystyka'
                       )}
                     </SelectLabel>
-                    <SelectItem value="gradient" className="text-xs">
-                      <ColorSwatchDot color="gradient" />
-                      <span>{colorItems.gradient}</span>
+                    <SelectItem value="brand" className="text-xs">
+                      <ColorSwatchDot color="brand" brand={selectedBrand} />
+                      <span>{brandDropdownOptionLabel}</span>
                     </SelectItem>
                     <SelectItem value="light" className="text-xs">
                       <ColorSwatchDot color="light" />
@@ -996,6 +960,11 @@ function LogoShowcaseSection({
                     ? getFormatOption('svg').badgeText
                     : singleAsset.rasterDimensions}
                 </span>
+                {singleAsset.lang === 'universal' && (
+                  <span className="rounded-full bg-background/80 px-2 py-0.5 font-mono text-[11px] border border-border/60">
+                    {t('Identity2026.showcase.universalLang', 'PL / EN')}
+                  </span>
+                )}
                 <span aria-hidden="true" className="hidden sm:inline">
                   •
                 </span>
@@ -1062,26 +1031,19 @@ function LogoShowcaseSection({
   );
 }
 
-const MASONRY_GALLERY_ITEMS: { assetId: string; heightClass: string }[] = [
-  // Column 1 (staggered: short light -> tall dark -> medium light)
-  { assetId: 'full-dark', heightClass: 'min-h-[172px]' },
-  { assetId: 'mark-white', heightClass: 'min-h-[280px]' },
-  { assetId: 'vertical-black', heightClass: 'min-h-[224px]' },
-  // Column 2 (staggered: medium light -> short dark -> tall light)
-  { assetId: 'vertical-dark', heightClass: 'min-h-[246px]' },
-  { assetId: 'full-white', heightClass: 'min-h-[164px]' },
-  { assetId: 'mark-gradient', heightClass: 'min-h-[266px]' },
-  // Column 3 (staggered: tall light -> medium dark -> short light)
-  { assetId: 'mark-black', heightClass: 'min-h-[264px]' },
-  { assetId: 'vertical-white', heightClass: 'min-h-[236px]' },
-  { assetId: 'full-black', heightClass: 'min-h-[176px]' },
-];
-
 function LogoAssetsSection({
+  galleryBrand,
+  galleryLanguage,
   activeSingleAssetId,
+  onChangeBrand,
+  onChangeLanguage,
   onSelectAsset,
 }: {
+  galleryBrand: LogoBrand;
+  galleryLanguage: LogoLanguage;
   activeSingleAssetId: string | null;
+  onChangeBrand: (brand: LogoBrand) => void;
+  onChangeLanguage: (language: LogoLanguage) => void;
   onSelectAsset: (asset: LogoAsset) => void;
 }) {
   const { t } = useTranslation();
@@ -1093,10 +1055,15 @@ function LogoAssetsSection({
   };
 
   const colorLabels: Record<LogoColor, string> = {
-    gradient: t('Identity2026.showcase.colorGradient', 'Gradient'),
+    brand:
+      galleryBrand === 'knpimi'
+        ? t('Identity2026.showcase.colorGradient', 'Gradient')
+        : t('Identity2026.showcase.colorBrandSection', 'Kolor'),
     light: t('Identity2026.showcase.colorLight', 'Jasny'),
     dark: t('Identity2026.showcase.colorDark', 'Ciemny'),
   };
+
+  const galleryItems = getGalleryAssets(galleryBrand, galleryLanguage);
 
   return (
     <section
@@ -1106,7 +1073,7 @@ function LogoAssetsSection({
       <div className="flex flex-col space-y-8">
         <div className="flex flex-col items-center text-center space-y-3">
           <Badge variant="secondary" className="px-3 py-1 text-sm font-medium">
-            <RiArtboardLine className="mr-2 h-4 w-4" />
+            <RiArtboardLine aria-hidden="true" className="mr-2 h-4 w-4" />
             {t('Identity2026.logosSection.badge', 'Galeria Wariantów')}
           </Badge>
           <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
@@ -1118,17 +1085,76 @@ function LogoAssetsSection({
           <p className="max-w-2xl text-base text-muted-foreground">
             {t(
               'Identity2026.logosSection.paragraph',
-              'Przegląd wszystkich 9 oficjalnych wariantów znaku KNPiMI. Kliknij wybrany element, aby otworzyć go w konfiguratorze, sprawdzić tło i pobrać w formacie SVG, PNG lub WebP.'
+              'Przegląd wszystkich 9 wariantów znaku dla koła KNPiMI oraz sekcji WebDev, Data&AI i CyberSec (PL i EN). Kliknij wybrany element, aby otworzyć go w konfiguratorze, sprawdzić tło i pobrać w formacie SVG, PNG lub WebP.'
             )}
           </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div
+              role="group"
+              aria-label={t(
+                'Identity2026.gallery.brandLabel',
+                'Wybierz markę lub sekcję w galerii'
+              )}
+              className="flex flex-wrap items-center justify-center gap-1.5"
+            >
+              {LOGO_BRANDS.map((brand) => {
+                const isActive = galleryBrand === brand.id;
+                return (
+                  <button
+                    key={brand.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onChangeBrand(brand.id)}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? 'bg-foreground text-background shadow-xs'
+                        : 'border border-border/60 bg-muted/60 text-foreground/80 hover:bg-muted hover:text-foreground'
+                    }`}
+                  >
+                    <BrandSwatchDot brand={brand.id} />
+                    <span>{brand.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label={t(
+                'Identity2026.gallery.languageLabel',
+                'Wybierz język w galerii'
+              )}
+              className="inline-flex items-center rounded-full border border-border/60 bg-muted/60 p-0.5"
+            >
+              {(['pl', 'en'] as const).map((lang) => {
+                const isActive = galleryLanguage === lang;
+                return (
+                  <button
+                    key={lang}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => onChangeLanguage(lang)}
+                    className={`cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                      isActive
+                        ? 'bg-foreground text-background shadow-xs'
+                        : 'text-foreground/75 hover:text-foreground'
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="columns-1 gap-4 space-y-4 sm:columns-2 lg:columns-3">
-          {MASONRY_GALLERY_ITEMS.map(({ assetId, heightClass }) => {
-            const asset = logoAssets.find((item) => item.id === assetId);
-            if (!asset) return null;
+          {galleryItems.map(({ asset, heightClass }) => {
             const isDark = asset.previewBg === 'dark';
             const isActive = activeSingleAssetId === asset.id;
+            const langLabel =
+              asset.lang === 'universal' ? 'PL/EN' : asset.lang.toUpperCase();
 
             return (
               <button
@@ -1155,8 +1181,10 @@ function LogoAssetsSection({
                         : 'bg-neutral-100 text-neutral-700'
                     }`}
                   >
-                    <ColorSwatchDot color={asset.color} />
+                    <ColorSwatchDot color={asset.color} brand={asset.brand} />
                     <span>{layoutLabels[asset.layout]}</span>
+                    <span className="opacity-60">•</span>
+                    <span className="font-mono text-[10px]">{langLabel}</span>
                   </span>
 
                   <span
@@ -1184,9 +1212,9 @@ function LogoAssetsSection({
                   <img
                     src={getAssetPath(asset, 'svg')}
                     alt={asset.name}
-                    width={getLogoIntrinsicSize(asset.layout).width}
-                    height={getLogoIntrinsicSize(asset.layout).height}
-                    className={`object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.04] ${getLogoImageSizing(asset.layout, 'masonry')}`}
+                    width={asset.intrinsicWidth}
+                    height={asset.intrinsicHeight}
+                    className={`object-contain drop-shadow-xs transition-transform duration-300 group-hover:scale-[1.04] ${getLogoImageSizing(asset, 'masonry')}`}
                   />
                 </div>
 
@@ -1197,7 +1225,7 @@ function LogoAssetsSection({
                         isDark ? 'text-white' : 'text-neutral-900'
                       }`}
                     >
-                      {asset.name}
+                      {asset.shortName}
                     </p>
                     <p
                       className={`truncate font-mono text-[11px] ${
@@ -1324,7 +1352,7 @@ function ColorPaletteSection({ copiedState, onCopy }: CopyHandlerProps) {
           <p className="max-w-2xl text-base text-muted-foreground">
             {t(
               'Identity2026.colorsSection.paragraph',
-              'Barwy identyfikacji wizualnej oparte są o charakterystyczny gradient przechodzący z inżynieryjnego błękitu w kreatywny fiolet.'
+              'Barwy identyfikacji wizualnej oparte są o charakterystyczny gradient koła (błękit i fiolet) oraz dedykowane kolory sekcji: WebDev (#2E64AE), Data&AI (#9F64A6) i CyberSec (#2E8555).'
             )}
           </p>
         </div>
@@ -1381,8 +1409,19 @@ function ColorPaletteSection({ copiedState, onCopy }: CopyHandlerProps) {
           </div>
         </Card>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {brandColors.map((color) => (
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {primaryBrandColors.map((color) => (
+            <ColorSwatchCard
+              key={color.name}
+              color={color}
+              isCopied={copiedState?.key === `hex-${color.hex}`}
+              onCopy={onCopy}
+            />
+          ))}
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          {neutralBrandColors.map((color) => (
             <ColorSwatchCard
               key={color.name}
               color={color}
@@ -1556,6 +1595,50 @@ function AnatomySection() {
               </p>
             </div>
           </div>
+
+          <div className="border-t border-border/50 pt-8 space-y-5">
+            <div className="space-y-1">
+              <h3 className="text-xl font-bold tracking-tight">
+                {t(
+                  'Identity2026.anatomy.sectionEmblemsTitle',
+                  'Emblematy Sekcji'
+                )}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'Identity2026.anatomy.sectionEmblemsSubtitle',
+                  'Każda sekcja koła wykorzystuje własny kolor przewodni oraz dedykowany emblemat w miejscu ekranu monitora.'
+                )}
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-3">
+              {SECTION_BRANDS.map((brand) => (
+                <div
+                  key={brand.id}
+                  className="flex flex-col gap-3 rounded-xl bg-background/60 p-5 border border-border/40"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <img
+                      src={`/svg/${brand.folder}/Logo_${brand.folder}.svg`}
+                      alt={brand.emblemTitlePl}
+                      width={425}
+                      height={425}
+                      className="size-14 shrink-0 object-contain"
+                    />
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background px-2.5 py-1 font-mono text-[11px] font-medium">
+                      <BrandSwatchDot brand={brand.id} />
+                      <span>{brand.accentHex}</span>
+                    </span>
+                  </div>
+                  <h4 className="font-bold text-base">{brand.emblemTitlePl}</h4>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    {brand.emblemDescriptionPl}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </Card>
     </section>
@@ -1636,7 +1719,7 @@ function RulesSection() {
               <li className="flex items-start gap-2">
                 <RiCloseLine className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
                 <span>
-                  Nie zmieniaj kolorów, składowych ani kąta nachylenia
+                  Nie zmieniaj kolorów sekcji ani składowych i kąta nachylenia
                   oficjalnego gradientu znaku.
                 </span>
               </li>
@@ -1755,22 +1838,59 @@ function Identity2026() {
   const { t } = useTranslation();
   const showcaseRef = useRef<HTMLElement | null>(null);
   const [copiedState, setCopiedState] = useState<CopiedState | null>(null);
+  const [selectedBrand, setSelectedBrand] = useState<ShowcaseBrand>('knpimi');
+  const [galleryBrand, setGalleryBrand] = useState<LogoBrand>('knpimi');
+  const [selectedLanguage, setSelectedLanguage] =
+    useState<ShowcaseLanguage>('pl');
+  const [galleryLanguage, setGalleryLanguage] = useState<LogoLanguage>('pl');
   const [selectedType, setSelectedType] = useState<ShowcaseType>('svg');
   const [selectedLayout, setSelectedLayout] =
     useState<ShowcaseLayout>('horizontal');
-  const [selectedColor, setSelectedColor] = useState<ShowcaseColor>('gradient');
+  const [selectedColor, setSelectedColor] = useState<ShowcaseColor>('brand');
+
+  const matchedInConfigurator = filterLogoAssets({
+    brand: selectedBrand,
+    layout: selectedLayout,
+    color: selectedColor,
+    language: selectedLanguage,
+  });
 
   const activeSingleAssetId =
-    selectedLayout !== 'all' && selectedColor !== 'all'
-      ? (logoAssets.find(
-          (asset) =>
-            asset.layout === selectedLayout && asset.color === selectedColor
-        )?.id ?? null)
-      : null;
+    matchedInConfigurator.length === 1 ? matchedInConfigurator[0].id : null;
+
+  const handleChangeConfiguratorBrand = (brand: ShowcaseBrand) => {
+    setSelectedBrand(brand);
+    if (brand !== 'all') {
+      setGalleryBrand(brand);
+    }
+  };
+
+  const handleChangeConfiguratorLanguage = (language: ShowcaseLanguage) => {
+    setSelectedLanguage(language);
+    if (language !== 'all') {
+      setGalleryLanguage(language);
+    }
+  };
+
+  const handleChangeGalleryBrand = (brand: LogoBrand) => {
+    setGalleryBrand(brand);
+    setSelectedBrand(brand);
+  };
+
+  const handleChangeGalleryLanguage = (language: LogoLanguage) => {
+    setGalleryLanguage(language);
+    setSelectedLanguage(language);
+  };
 
   const handleSelectSingleAsset = (asset: LogoAsset, shouldScroll = false) => {
+    setSelectedBrand(asset.brand);
+    setGalleryBrand(asset.brand);
     setSelectedLayout(asset.layout);
     setSelectedColor(asset.color);
+    if (asset.lang !== 'universal') {
+      setSelectedLanguage(asset.lang);
+      setGalleryLanguage(asset.lang);
+    }
     setSelectedType((prev) => (prev === 'all' ? 'svg' : prev));
     if (shouldScroll) {
       showcaseRef.current?.scrollIntoView({
@@ -1844,9 +1964,13 @@ function Identity2026() {
       <IdentityHeroSection />
       <LogoShowcaseSection
         sectionRef={showcaseRef}
+        selectedBrand={selectedBrand}
+        selectedLanguage={selectedLanguage}
         selectedType={selectedType}
         selectedLayout={selectedLayout}
         selectedColor={selectedColor}
+        onChangeBrand={handleChangeConfiguratorBrand}
+        onChangeLanguage={handleChangeConfiguratorLanguage}
         onChangeType={setSelectedType}
         onChangeLayout={setSelectedLayout}
         onChangeColor={setSelectedColor}
@@ -1855,7 +1979,11 @@ function Identity2026() {
         onCopyAsset={handleCopyAsset}
       />
       <LogoAssetsSection
+        galleryBrand={galleryBrand}
+        galleryLanguage={galleryLanguage}
         activeSingleAssetId={activeSingleAssetId}
+        onChangeBrand={handleChangeGalleryBrand}
+        onChangeLanguage={handleChangeGalleryLanguage}
         onSelectAsset={(asset) => handleSelectSingleAsset(asset, true)}
       />
       <ColorPaletteSection copiedState={copiedState} onCopy={handleCopy} />

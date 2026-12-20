@@ -11,9 +11,9 @@ const buttonGroupVariants = cva(
     variants: {
       orientation: {
         horizontal:
-          '*:data-slot:rounded-r-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-4xl! [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0',
+          '*:data-slot:rounded-r-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-4xl! [&>[data-slot]~[data-slot]]:rounded-l-none [&>[data-slot]~[data-slot]]:border-l-0 [&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]]:border-l [&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]:not(:focus-visible):not([aria-invalid=true])]:border-l-foreground/15 dark:[&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]:not(:focus-visible):not([aria-invalid=true])]:border-l-primary-foreground/20',
         vertical:
-          'flex-col *:data-slot:rounded-b-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-b-4xl! [&>[data-slot]~[data-slot]]:rounded-t-none [&>[data-slot]~[data-slot]]:border-t-0',
+          'flex-col *:data-slot:rounded-b-none [&>[data-slot]:not(:has(~[data-slot]))]:rounded-b-4xl! [&>[data-slot]~[data-slot]]:rounded-t-none [&>[data-slot]~[data-slot]]:border-t-0 [&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]]:border-t [&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]:not(:focus-visible):not([aria-invalid=true])]:border-t-foreground/15 dark:[&>[data-slot=button][data-variant=default]+[data-slot=button][data-variant=default]:not(:focus-visible):not([aria-invalid=true])]:border-t-primary-foreground/20',
       },
     },
     defaultVariants: {
