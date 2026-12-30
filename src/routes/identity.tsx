@@ -21,7 +21,7 @@ export const Route = createFileRoute('/identity')({
 function IdentityLayout() {
   const location = useLocation().pathname;
   if (location === '/identity' || location === '/identity/') {
-    return <Navigate to="/identity/2026" replace />;
+    return <Navigate to="/identity/2027" replace />;
   }
   return <Outlet />;
 }

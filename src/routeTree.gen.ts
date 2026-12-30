@@ -17,6 +17,7 @@ import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as ScheduleRouteImport } from './routes/schedule'
 import { Route as SectionsRouteImport } from './routes/sections'
 import { Route as Identity2026RouteImport } from './routes/identity/2026'
+import { Route as Identity2027RouteImport } from './routes/identity/2027'
 import { Route as ProjectsAquasharpRouteImport } from './routes/projects/aquasharp'
 import { Route as ProjectsCodewarehouseRouteImport } from './routes/projects/codewarehouse'
 import { Route as ProjectsEAkademikRouteImport } from './routes/projects/e-akademik'
@@ -64,6 +65,11 @@ const SectionsRoute = SectionsRouteImport.update({
 const Identity2026Route = Identity2026RouteImport.update({
   id: '/2026',
   path: '/2026',
+  getParentRoute: () => IdentityRoute,
+} as any)
+const Identity2027Route = Identity2027RouteImport.update({
+  id: '/2027',
+  path: '/2027',
   getParentRoute: () => IdentityRoute,
 } as any)
 const ProjectsAquasharpRoute = ProjectsAquasharpRouteImport.update({
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/schedule': typeof ScheduleRoute
   '/sections': typeof SectionsRouteWithChildren
   '/identity/2026': typeof Identity2026Route
+  '/identity/2027': typeof Identity2027Route
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
@@ -134,6 +141,7 @@ export interface FileRoutesByTo {
   '/schedule': typeof ScheduleRoute
   '/sections': typeof SectionsRouteWithChildren
   '/identity/2026': typeof Identity2026Route
+  '/identity/2027': typeof Identity2027Route
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/schedule': typeof ScheduleRoute
   '/sections': typeof SectionsRouteWithChildren
   '/identity/2026': typeof Identity2026Route
+  '/identity/2027': typeof Identity2027Route
   '/projects/aquasharp': typeof ProjectsAquasharpRoute
   '/projects/codewarehouse': typeof ProjectsCodewarehouseRoute
   '/projects/e-akademik': typeof ProjectsEAkademikRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/sections'
     | '/identity/2026'
+    | '/identity/2027'
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/sections'
     | '/identity/2026'
+    | '/identity/2027'
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/schedule'
     | '/sections'
     | '/identity/2026'
+    | '/identity/2027'
     | '/projects/aquasharp'
     | '/projects/codewarehouse'
     | '/projects/e-akademik'
@@ -287,6 +299,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Identity2026RouteImport
       parentRoute: typeof IdentityRoute
     }
+    '/identity/2027': {
+      id: '/identity/2027'
+      path: '/2027'
+      fullPath: '/identity/2027'
+      preLoaderRoute: typeof Identity2027RouteImport
+      parentRoute: typeof IdentityRoute
+    }
     '/projects/aquasharp': {
       id: '/projects/aquasharp'
       path: '/aquasharp'
@@ -348,10 +367,12 @@ declare module '@tanstack/react-router' {
 
 interface IdentityRouteChildren {
   Identity2026Route: typeof Identity2026Route
+  Identity2027Route: typeof Identity2027Route
 }
 
 const IdentityRouteChildren: IdentityRouteChildren = {
   Identity2026Route: Identity2026Route,
+  Identity2027Route: Identity2027Route,
 }
 
 const IdentityRouteWithChildren = IdentityRoute._addFileChildren(

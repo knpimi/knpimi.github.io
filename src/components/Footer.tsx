@@ -507,7 +507,7 @@ export default function Footer() {
           )}
         </span>
         <Link
-          to="/identity/2026"
+          to="/identity/2027"
           className="inline-flex items-center gap-1.5 font-medium text-white underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           <RiPaletteLine aria-hidden="true" className="h-4 w-4" />

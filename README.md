@@ -18,7 +18,7 @@ Official website for **Koło Naukowe Programistów i Miłośników Informatyki (
 - **`/sections`** — Club tracks (`WebDev`, `Data&AI`, `CyberSec`) and section subpages (e.g. `/sections/Webdev`)
 - **`/schedule`** — Upcoming meetings fetched from Google Calendar (via Google Apps Script) with one-click event export and calendar subscription (Google Calendar, Apple Calendar, Outlook.com, Outlook 365, `.ics`)
 - **`/contact`** — Direct communication channels (Email, Discord, Facebook, Matrix, Mastodon, LinkedIn)
-- **`/identity/2026`** (`/identity` redirects here) — Brand & visual identity guidelines with downloadable SVG logo assets
+- **`/identity/2027`** (`/identity` redirects here) — Brand & visual identity guidelines with downloadable SVG logo assets
 - **Theme & Footer** — Light/dark/system theme switcher, interactive MapLibre location map, and partner logos carousel
 
 ## Getting Started

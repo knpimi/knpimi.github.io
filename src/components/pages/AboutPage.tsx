@@ -70,7 +70,7 @@ export function AboutPage() {
                   nativeButton={false}
                   className="cursor-pointer gap-2"
                   render={
-                    <Link to="/identity/2026">
+                    <Link to="/identity/2027">
                       <RiPaletteLine aria-hidden="true" className="h-4 w-4" />
                       <span>
                         {t('About.identityCta', 'Identyfikacja wizualna')}
