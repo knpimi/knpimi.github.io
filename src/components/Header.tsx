@@ -942,7 +942,7 @@ export default function Header() {
   return (
     <header
       className={cn(
-        'sticky top-0 z-15 transition-all duration-300 ease-in-out motion-reduce:transition-none',
+        'sticky top-0 z-40 transition-all duration-300 ease-in-out motion-reduce:transition-none',
         isSolidHeader
           ? 'bg-background text-foreground shadow-lg/10 shadow-foreground'
           : 'text-white'

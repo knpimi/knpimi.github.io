@@ -695,7 +695,7 @@ function ShowcasePreviewCanvas({
   return (
     <div className="w-full max-w-3xl">
       <div
-        className={`relative flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
+        className={`relative z-0 flex min-h-[260px] sm:min-h-[300px] w-full flex-col items-center justify-center rounded-2xl px-4 pt-12 pb-6 sm:px-8 sm:pt-14 sm:pb-8 transition-colors duration-300 ${canvasClassName}`}
       >
         {!hasMixedContrast && (
           <div className="absolute inset-0 bg-[linear-gradient(to_right,currentColor_1px,transparent_1px),linear-gradient(to_bottom,currentColor_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,#000_70%,transparent_100%)] opacity-[0.06] text-foreground pointer-events-none" />
@@ -1431,7 +1431,7 @@ function LogoAssetsSection({
                 key={asset.id}
                 type="button"
                 onClick={() => onSelectAsset(asset)}
-                className={`group relative flex w-full break-inside-avoid cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-5 text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${heightClass} ${
+                className={`group relative z-0 flex w-full break-inside-avoid cursor-pointer flex-col justify-between overflow-hidden rounded-2xl p-5 text-left transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${heightClass} ${
                   isDark
                     ? 'bg-[#0f172a] border border-slate-800 hover:border-slate-600'
                     : 'bg-white border border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600'

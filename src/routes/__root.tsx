@@ -56,7 +56,11 @@ function RootComponent() {
         }
       >
         <Header />
-        <main id="main-content" tabIndex={-1} className="outline-none">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="relative z-0 outline-none"
+        >
           <Outlet />
         </main>
         <Footer />

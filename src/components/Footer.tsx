@@ -438,7 +438,9 @@ export default function Footer() {
 
   return (
     <footer
-      className={' md:w-10/12 w-9/11 m-auto text-center *:my-20 text-white'}
+      className={
+        'relative z-0 md:w-10/12 w-9/11 m-auto text-center *:my-20 text-white'
+      }
     >
       <section
         className={
